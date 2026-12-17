@@ -10,11 +10,11 @@ use std::collections::{HashMap, HashSet, VecDeque};
 use std::hash::BuildHasher;
 use std::time::Instant;
 
+use crate::Direction;
 use crate::access::GraphAccess;
 use crate::error::{EdgeId, Error, NodeId};
 use crate::property::Property;
 use crate::query::pattern::PatternMatch;
-use crate::Direction;
 
 use super::ast::{
     AggFunc, AstDirection, BinOp, ConstReturnQuery, EdgeLength, EdgePattern, Expr, GqlQuery,
@@ -148,10 +148,10 @@ fn check_deadline(deadline: Option<Instant>, counter: u64) -> crate::Result<()> 
     if counter & DEADLINE_CHECK_MASK != 0 {
         return Ok(());
     }
-    if let Some(d) = deadline {
-        if Instant::now() >= d {
-            return Err(timeout_error());
-        }
+    if let Some(d) = deadline
+        && Instant::now() >= d
+    {
+        return Err(timeout_error());
     }
     Ok(())
 }
@@ -932,29 +932,29 @@ fn shortest_path_bfs_constrained<G: GraphAccess + ?Sized>(
         // Collect neighbor node IDs from edges based on direction
         let mut neighbors: Vec<NodeId> = Vec::new();
 
-        if matches!(direction, Direction::Outgoing | Direction::Both) {
-            if let Ok(edges) = graph.outgoing_edges(current) {
-                for edge in &edges {
-                    if let Some(lf) = label_filter {
-                        if edge.label() != lf {
-                            continue;
-                        }
-                    }
-                    neighbors.push(edge.target());
+        if matches!(direction, Direction::Outgoing | Direction::Both)
+            && let Ok(edges) = graph.outgoing_edges(current)
+        {
+            for edge in &edges {
+                if let Some(lf) = label_filter
+                    && edge.label() != lf
+                {
+                    continue;
                 }
+                neighbors.push(edge.target());
             }
         }
 
-        if matches!(direction, Direction::Incoming | Direction::Both) {
-            if let Ok(edges) = graph.incoming_edges(current) {
-                for edge in &edges {
-                    if let Some(lf) = label_filter {
-                        if edge.label() != lf {
-                            continue;
-                        }
-                    }
-                    neighbors.push(edge.source());
+        if matches!(direction, Direction::Incoming | Direction::Both)
+            && let Ok(edges) = graph.incoming_edges(current)
+        {
+            for edge in &edges {
+                if let Some(lf) = label_filter
+                    && edge.label() != lf
+                {
+                    continue;
                 }
+                neighbors.push(edge.source());
             }
         }
 
@@ -1566,18 +1566,17 @@ fn materialise_path_for_match<G: GraphAccess + ?Sized>(
         if let (Some(start_var), node_vars_named) = (
             pp.start.var.as_deref(),
             pp.hops.iter().all(|(_, np)| np.var.is_some()),
-        ) {
-            if node_vars_named {
-                let mut node_vars: Vec<&str> = vec![start_var];
-                let mut edge_vars: Vec<&str> = Vec::with_capacity(pp.hops.len());
-                for (ep, np) in &pp.hops {
-                    edge_vars.push(ep.var.as_deref()?);
-                    node_vars.push(np.var.as_deref()?);
-                }
-                return crate::gql::path_materialization::materialise_fixed_path(
-                    pm, &node_vars, &edge_vars,
-                );
+        ) && node_vars_named
+        {
+            let mut node_vars: Vec<&str> = vec![start_var];
+            let mut edge_vars: Vec<&str> = Vec::with_capacity(pp.hops.len());
+            for (ep, np) in &pp.hops {
+                edge_vars.push(ep.var.as_deref()?);
+                node_vars.push(np.var.as_deref()?);
             }
+            return crate::gql::path_materialization::materialise_fixed_path(
+                pm, &node_vars, &edge_vars,
+            );
         }
     }
 
@@ -1871,10 +1870,10 @@ fn node_matches_pattern(node: &crate::Node, np: &NodePattern) -> bool {
         np.labels.len() <= 1,
         "multi-label patterns not yet supported in matching"
     );
-    if let Some(label) = np.labels.first() {
-        if node.label() != label {
-            return false;
-        }
+    if let Some(label) = np.labels.first()
+        && node.label() != label
+    {
+        return false;
     }
     for (key, lit) in &np.props {
         let Some(expected) = literal_to_property(lit) else {
@@ -1890,10 +1889,10 @@ fn node_matches_pattern(node: &crate::Node, np: &NodePattern) -> bool {
 
 /// Checks if an edge matches an `EdgePattern`'s label and property constraints.
 fn edge_matches_pattern(edge: &crate::Edge, ep: &EdgePattern) -> bool {
-    if let Some(label) = ep.labels.first() {
-        if edge.label() != label {
-            return false;
-        }
+    if let Some(label) = ep.labels.first()
+        && edge.label() != label
+    {
+        return false;
     }
     for (key, lit) in &ep.props {
         let Some(expected) = literal_to_property(lit) else {
@@ -2082,10 +2081,10 @@ fn expand_variable_hop<G: GraphAccess + ?Sized>(
                     let mut nodes = pm.nodes_clone();
                     let mut edges_map = pm.edges_clone();
                     nodes.insert(end_var.to_string(), end_node);
-                    if let Some(ref evar) = ep.var {
-                        if let Some(ref le) = last_edge {
-                            edges_map.insert(evar.clone(), le.clone());
-                        }
+                    if let Some(ref evar) = ep.var
+                        && let Some(ref le) = last_edge
+                    {
+                        edges_map.insert(evar.clone(), le.clone());
                     }
                     results.push(PatternMatch::new(nodes, edges_map));
                 }
@@ -3311,8 +3310,8 @@ pub fn execute_const_return<G: GraphAccess + ?Sized>(
     deadline: Option<Instant>,
 ) -> crate::Result<GqlResult> {
     let _ = max_rows; // const return is always one row; cap is a no-op.
-                      // const return performs no MATCH and no runaway loop; the deadline is a
-                      // no-op here, accepted only for signature symmetry with `execute`.
+    // const return performs no MATCH and no runaway loop; the deadline is a
+    // no-op here, accepted only for signature symmetry with `execute`.
     let _ = deadline;
     // Defensive: param substitution must have run.
     for item in &query.items {
@@ -3322,19 +3321,19 @@ pub fn execute_const_return<G: GraphAccess + ?Sized>(
             ));
         }
     }
-    if let Some(ref e) = query.skip {
-        if contains_param_ref(e) {
-            return Err(Error::GqlCompileError(
-                "internal error: unsubstituted parameter in SKIP".into(),
-            ));
-        }
+    if let Some(ref e) = query.skip
+        && contains_param_ref(e)
+    {
+        return Err(Error::GqlCompileError(
+            "internal error: unsubstituted parameter in SKIP".into(),
+        ));
     }
-    if let Some(ref e) = query.limit {
-        if contains_param_ref(e) {
-            return Err(Error::GqlCompileError(
-                "internal error: unsubstituted parameter in LIMIT".into(),
-            ));
-        }
+    if let Some(ref e) = query.limit
+        && contains_param_ref(e)
+    {
+        return Err(Error::GqlCompileError(
+            "internal error: unsubstituted parameter in LIMIT".into(),
+        ));
     }
 
     let empty = PatternMatch::empty();
@@ -3471,10 +3470,8 @@ pub fn execute_with_deadline<G: GraphAccess + ?Sized>(
     //     aggregation, not a single global aggregate).
     let pushdown_eligible = is_aggregate && query.group_by.is_none();
 
-    if pushdown_eligible {
-        if let Some(result) = try_aggregate_pushdown(graph, query) {
-            return result;
-        }
+    if pushdown_eligible && let Some(result) = try_aggregate_pushdown(graph, query) {
+        return result;
     }
 
     // 3. MATCH compilation
@@ -3669,16 +3666,16 @@ pub fn compile_match_for_mutation<G: GraphAccess + ?Sized>(
     let mut result = Vec::new();
     for pm in &matches {
         for pp in &mc.patterns {
-            if let Some(ref v) = pp.start.var {
-                if let Ok(node) = pm.get_node(v) {
-                    result.push((v.clone(), node.id()));
-                }
+            if let Some(ref v) = pp.start.var
+                && let Ok(node) = pm.get_node(v)
+            {
+                result.push((v.clone(), node.id()));
             }
             for (_, np) in &pp.hops {
-                if let Some(ref v) = np.var {
-                    if let Ok(node) = pm.get_node(v) {
-                        result.push((v.clone(), node.id()));
-                    }
+                if let Some(ref v) = np.var
+                    && let Ok(node) = pm.get_node(v)
+                {
+                    result.push((v.clone(), node.id()));
                 }
             }
         }
@@ -3706,16 +3703,16 @@ pub fn compile_match_bindings<G: GraphAccess + ?Sized>(
     for pm in &matches {
         let mut row: HashMap<String, NodeId> = HashMap::new();
         for pp in &mc.patterns {
-            if let Some(ref v) = pp.start.var {
-                if let Ok(node) = pm.get_node(v) {
-                    row.insert(v.clone(), node.id());
-                }
+            if let Some(ref v) = pp.start.var
+                && let Ok(node) = pm.get_node(v)
+            {
+                row.insert(v.clone(), node.id());
             }
             for (_, np) in &pp.hops {
-                if let Some(ref v) = np.var {
-                    if let Ok(node) = pm.get_node(v) {
-                        row.insert(v.clone(), node.id());
-                    }
+                if let Some(ref v) = np.var
+                    && let Ok(node) = pm.get_node(v)
+                {
+                    row.insert(v.clone(), node.id());
                 }
             }
         }
@@ -3762,21 +3759,21 @@ pub fn compile_match_rows<G: GraphAccess + ?Sized>(
     for pm in &matches {
         let mut row = MatchRow::default();
         for pp in &mc.patterns {
-            if let Some(ref v) = pp.start.var {
-                if let Ok(node) = pm.get_node(v) {
-                    row.nodes.insert(v.clone(), node.id());
-                }
+            if let Some(ref v) = pp.start.var
+                && let Ok(node) = pm.get_node(v)
+            {
+                row.nodes.insert(v.clone(), node.id());
             }
             for (ep, np) in &pp.hops {
-                if let Some(ref v) = ep.var {
-                    if let Ok(edge) = pm.get_edge(v) {
-                        row.edges.insert(v.clone(), edge.id);
-                    }
+                if let Some(ref v) = ep.var
+                    && let Ok(edge) = pm.get_edge(v)
+                {
+                    row.edges.insert(v.clone(), edge.id);
                 }
-                if let Some(ref v) = np.var {
-                    if let Ok(node) = pm.get_node(v) {
-                        row.nodes.insert(v.clone(), node.id());
-                    }
+                if let Some(ref v) = np.var
+                    && let Ok(node) = pm.get_node(v)
+                {
+                    row.nodes.insert(v.clone(), node.id());
                 }
             }
         }
@@ -3821,33 +3818,21 @@ pub fn compile_match_rows_for_mutation<G: GraphAccess + ?Sized>(
     for pm in &matches {
         let mut row = MatchRow::default();
         for pp in &mc.patterns {
-            match pp.start.var.as_ref() {
-                Some(v) => match pm.get_node(v) {
-                    Ok(node) => {
-                        row.nodes.insert(v.clone(), node.id());
-                    }
-                    Err(_) => {}
-                },
-                None => {}
+            if let Some(v) = pp.start.var.as_ref()
+                && let Ok(node) = pm.get_node(v)
+            {
+                row.nodes.insert(v.clone(), node.id());
             }
             for (ep, np) in &pp.hops {
-                match ep.var.as_ref() {
-                    Some(v) => match pm.get_edge(v) {
-                        Ok(edge) => {
-                            row.edges.insert(v.clone(), edge.id);
-                        }
-                        Err(_) => {}
-                    },
-                    None => {}
+                if let Some(v) = ep.var.as_ref()
+                    && let Ok(edge) = pm.get_edge(v)
+                {
+                    row.edges.insert(v.clone(), edge.id);
                 }
-                match np.var.as_ref() {
-                    Some(v) => match pm.get_node(v) {
-                        Ok(node) => {
-                            row.nodes.insert(v.clone(), node.id());
-                        }
-                        Err(_) => {}
-                    },
-                    None => {}
+                if let Some(v) = np.var.as_ref()
+                    && let Ok(node) = pm.get_node(v)
+                {
+                    row.nodes.insert(v.clone(), node.id());
                 }
             }
         }
@@ -5351,7 +5336,7 @@ fn eval_expr_on_binding<G: GraphAccess + ?Sized>(expr: &Expr, b: &Binding, graph
         // Defensive: param substitution must have run before compile.
         // See `eval_expr` for the matching debug_assert.
         Expr::ParamRef(_) => {
-            debug_assert!(false, "unsubstituted ParamRef reached eval_expr_on_binding",);
+            debug_assert!(false, "unsubstituted ParamRef reached eval_expr_on_binding");
             GqlValue::Null
         }
     }
@@ -5699,8 +5684,8 @@ mod tests {
     /// wired into the evaluator.
     #[test]
     fn to_lower_via_function_call_pm() {
-        use crate::gql::ast::{Expr, Literal};
         use crate::Graph;
+        use crate::gql::ast::{Expr, Literal};
         let g = Graph::new();
         let pm = PatternMatch::empty();
         let expr = Expr::FunctionCall {
@@ -5716,8 +5701,8 @@ mod tests {
     /// `toUpper` resolves through the same dispatcher arm.
     #[test]
     fn to_upper_via_function_call_pm() {
-        use crate::gql::ast::{Expr, Literal};
         use crate::Graph;
+        use crate::gql::ast::{Expr, Literal};
         let g = Graph::new();
         let pm = PatternMatch::empty();
         let expr = Expr::FunctionCall {
@@ -5765,8 +5750,8 @@ mod tests {
     /// absent property that evaluates to `Null` — returns the fallback.
     #[test]
     fn coalesce_via_function_call_missing_prop_falls_back() {
-        use crate::gql::ast::{Expr, Literal};
         use crate::Graph;
+        use crate::gql::ast::{Expr, Literal};
         let g = Graph::new();
         let pm = PatternMatch::empty();
         // First arg evaluates to Null (no binding named `n`), second is the
@@ -5791,7 +5776,7 @@ mod tests {
 
     #[test]
     fn properties_of_node_returns_map_of_all_props() {
-        use crate::{props, Graph};
+        use crate::{Graph, props};
         let mut g = Graph::new();
         g.add_node("Person", props! { "name" => "Alice", "age" => 30i64 })
             .unwrap();
@@ -5825,7 +5810,7 @@ mod tests {
 
     #[test]
     fn properties_of_edge_returns_map() {
-        use crate::{props, Graph};
+        use crate::{Graph, props};
         let mut g = Graph::new();
         let a = g.add_node("N", crate::Properties::new()).unwrap();
         let b = g.add_node("N", crate::Properties::new()).unwrap();
@@ -5845,8 +5830,8 @@ mod tests {
 
     #[test]
     fn properties_of_unbound_var_returns_null() {
-        use crate::gql::ast::Expr;
         use crate::Graph;
+        use crate::gql::ast::Expr;
         let g = Graph::new();
         let pm = PatternMatch::empty();
         let expr = Expr::FunctionCall {
@@ -5863,7 +5848,7 @@ mod tests {
 
     #[test]
     fn return_node_yields_node_value_not_int() {
-        use crate::{props, Graph};
+        use crate::{Graph, props};
         let mut g = Graph::new();
         g.add_node("Person", props! { "name" => "Alice", "age" => 30i64 })
             .unwrap();
@@ -5886,7 +5871,7 @@ mod tests {
 
     #[test]
     fn return_relationship_yields_relationship_value() {
-        use crate::{props, Graph};
+        use crate::{Graph, props};
         let mut g = Graph::new();
         let a = g.add_node("N", crate::Properties::new()).unwrap();
         let b = g.add_node("N", crate::Properties::new()).unwrap();
@@ -5940,7 +5925,7 @@ mod tests {
     #[test]
     fn properties_function_still_returns_map_after_node_migration() {
         // `properties(n)` keeps its Map shape; only bare `RETURN n` changed.
-        use crate::{props, Graph};
+        use crate::{Graph, props};
         let mut g = Graph::new();
         g.add_node("Person", props! { "name" => "Bob" }).unwrap();
 
@@ -6030,7 +6015,7 @@ mod tests {
     /// alongside the iteration variable — the ReBAC/GraphRAG-style usage.
     #[test]
     fn list_pred_predicate_references_outer_and_iteration_var() {
-        use crate::{props, Graph};
+        use crate::{Graph, props};
         let mut g = Graph::new();
         g.add_node("N", props! { "threshold" => 2i64 }).unwrap();
         // ANY(x IN [1,2,3] WHERE x > n.threshold) → 3 > 2 → true, node kept.
@@ -6131,7 +6116,7 @@ mod tests {
 
     #[test]
     fn match_label_and_property_uses_index() {
-        use crate::{props, Graph};
+        use crate::{Graph, props};
         let mut g = Graph::new();
 
         // Add 1000 nodes: 999 with name "Other<i>", 1 with name "Target"
@@ -6262,7 +6247,7 @@ mod tests {
 
     #[test]
     fn execute_cap_a_aborts_when_match_count_exceeds_max_rows() {
-        use crate::{props, Graph};
+        use crate::{Graph, props};
         let mut g = Graph::new();
         // 3 A-nodes × 3 B-nodes = 9 cartesian matches.
         for i in 0_i64..3 {
@@ -6285,7 +6270,7 @@ mod tests {
 
     #[test]
     fn execute_cap_disabled_with_zero_allows_large_match() {
-        use crate::{props, Graph};
+        use crate::{Graph, props};
         let mut g = Graph::new();
         for i in 0_i64..3 {
             g.add_node("A", props! { "i" => i }).unwrap();
@@ -6302,7 +6287,7 @@ mod tests {
 
     #[test]
     fn execute_under_cap_passes_unchanged() {
-        use crate::{props, Graph};
+        use crate::{Graph, props};
         let mut g = Graph::new();
         for i in 0_i64..3 {
             g.add_node("A", props! { "i" => i }).unwrap();
@@ -6316,7 +6301,7 @@ mod tests {
 
     #[test]
     fn execute_pipeline_accepts_max_rows_param() {
-        use crate::{props, Graph};
+        use crate::{Graph, props};
         let mut g = Graph::new();
         g.add_node("A", props! { "i" => 1_i64 }).unwrap();
         let stmt = crate::gql::parse_statement("MATCH (a:A) WITH a RETURN a").unwrap();
@@ -6379,7 +6364,7 @@ mod tests {
 
     #[test]
     fn execute_with_expired_deadline_aborts_cross_join() {
-        use crate::{props, Graph};
+        use crate::{Graph, props};
         // Two-pattern MATCH → cross-join. With an already-expired deadline the
         // first deadline check inside compile_match's cross-join (counter == 0)
         // reads the clock and aborts.
@@ -6403,7 +6388,7 @@ mod tests {
 
     #[test]
     fn execute_with_no_deadline_completes_normally() {
-        use crate::{props, Graph};
+        use crate::{Graph, props};
         // deadline == None must never abort — the cross-join runs to completion.
         let mut g = Graph::new();
         for i in 0_i64..3 {
@@ -6419,7 +6404,7 @@ mod tests {
 
     #[test]
     fn execute_with_expired_deadline_aborts_variable_hop() {
-        use crate::{props, Graph};
+        use crate::{Graph, props};
         // A chain a→b→c→… so a `[*1..N]` expansion does real BFS work. With an
         // already-expired deadline the first BFS dequeue (counter == 0) reads
         // the clock and aborts.
@@ -6445,7 +6430,7 @@ mod tests {
 
     #[test]
     fn execute_variable_hop_with_no_deadline_completes() {
-        use crate::{props, Graph};
+        use crate::{Graph, props};
         // deadline == None: the [*1..N] expansion runs to completion.
         let mut g = Graph::new();
         let mut prev = g.add_node("N", props! { "i" => 0_i64 }).unwrap();
@@ -6469,7 +6454,7 @@ mod tests {
 
     #[test]
     fn shortest_path_bfs_constrained_trips_abort_cell_on_expired_deadline() {
-        use crate::{props, Graph};
+        use crate::{Graph, props};
         // A chain so the BFS would do real work if not aborted.
         let mut g = Graph::new();
         let mut ids = Vec::new();
@@ -6505,7 +6490,7 @@ mod tests {
 
     #[test]
     fn shortest_path_bfs_unconstrained_trips_abort_cell_on_expired_deadline() {
-        use crate::{props, Graph};
+        use crate::{Graph, props};
         let mut g = Graph::new();
         let mut ids = Vec::new();
         let mut prev = g.add_node("N", props! { "i" => 0_i64 }).unwrap();
@@ -6533,7 +6518,7 @@ mod tests {
     #[allow(clippy::literal_string_with_formatting_args)]
     #[test]
     fn materialization_maps_tripped_abort_cell_to_timeout_err() {
-        use crate::{props, Graph};
+        use crate::{Graph, props};
         // End-to-end: an expired deadline + a shortestPath projection aborts
         // with the timeout prefix. (Here the materialization per-row check and
         // the BFS abort cell both point at the same expired deadline; this
@@ -6566,7 +6551,7 @@ mod tests {
     #[allow(clippy::literal_string_with_formatting_args)]
     #[test]
     fn execute_shortest_path_with_no_deadline_completes() {
-        use crate::{props, Graph};
+        use crate::{Graph, props};
         // deadline == None: shortestPath resolves to a path.
         let mut g = Graph::new();
         let mut prev = g.add_node("N", props! { "i" => 0_i64 }).unwrap();
@@ -6593,7 +6578,7 @@ mod tests {
 
     #[test]
     fn execute_with_expired_deadline_aborts_materialization() {
-        use crate::{props, Graph};
+        use crate::{Graph, props};
         // A single-pattern MATCH over enough rows that materialization is the
         // active loop (no cross-join, no var-hop). Row 0 lands on the
         // check_deadline slot (i == 0) and aborts immediately.
@@ -6616,7 +6601,7 @@ mod tests {
 
     #[test]
     fn execute_materialization_with_no_deadline_returns_all_rows() {
-        use crate::{props, Graph};
+        use crate::{Graph, props};
         let mut g = Graph::new();
         for i in 0_i64..50 {
             g.add_node("A", props! { "i" => i }).unwrap();
@@ -6662,7 +6647,7 @@ mod tests {
 
     #[test]
     fn apply_map_to_node_overwrite_replaces_all_props() {
-        use crate::{props, Graph};
+        use crate::{Graph, props};
         use std::collections::HashMap;
 
         let mut g = Graph::new();
@@ -6693,7 +6678,7 @@ mod tests {
 
     #[test]
     fn apply_map_to_node_merge_preserves_existing_props() {
-        use crate::{props, Graph};
+        use crate::{Graph, props};
         use std::collections::HashMap;
 
         let mut g = Graph::new();
@@ -6773,7 +6758,7 @@ mod tests {
     /// keyed by `k` so the query can pin endpoints. `b_c_expired` flips the
     /// second link's `expired` flag for the ReBAC-fail case.
     fn seed_two_link_chain(b_c_expired: bool) -> crate::Graph {
-        use crate::{props, Graph};
+        use crate::{Graph, props};
         let mut g = Graph::new();
         let a = g.add_node("N", props! { "k" => "a" }).unwrap();
         let b = g.add_node("N", props! { "k" => "b" }).unwrap();

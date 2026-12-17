@@ -29,6 +29,7 @@ mod error;
 mod graph;
 mod node;
 mod property;
+mod secondary_index;
 
 mod index;
 pub(crate) mod mvcc;
@@ -56,6 +57,7 @@ pub use index::PropertyIndex;
 pub use node::Node;
 pub use property::{Properties, Property};
 pub use schema::{AppendOnlyDecl, ConstraintDecl, IndexDecl, SchemaCatalog};
+pub use secondary_index::{IndexEntity, IndexEntityId, SecondaryIndex};
 
 pub use query::neighbor::NeighborQuery;
 pub use query::pattern::{PatternBuilder, PatternMatch, PatternMatchIter};

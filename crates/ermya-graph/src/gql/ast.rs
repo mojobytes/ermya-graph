@@ -1311,6 +1311,12 @@ mod tests {
     // shrink the per-frame stack budget the guard protects. Boxing would add
     // indirection on every MATCH (the common path) to save bytes off the hot
     // recursion's reach — a worse trade than 5.6's. Deliberate, baseline bumped.
+    //
+    // 2026-09-06 (0a8506c, WHERE before MATCH mutations): MutationStatement
+    // gained `where_clause: Option<WhereClause>`, increasing GqlStatement
+    // 304 → 360 (+56). This is a top-level statement, not an Expr recursion
+    // frame; Expr remains 56 bytes. The field is needed to retain the parsed
+    // predicate until the mutation executor applies it before writing.
 
     #[test]
     fn ast_expr_size_is_pinned_at_baseline() {
@@ -1325,8 +1331,18 @@ mod tests {
     fn ast_gql_statement_size_is_pinned_at_baseline() {
         assert_eq!(
             std::mem::size_of::<GqlStatement>(),
-            304,
-            "GqlStatement size changed — see comment above ast_expr_size_is_pinned_at_baseline",
+            360,
+            "GqlStatement size changed: Query {}, Mutation {}, MutationClause {}, Merge {}, Match {}, Where {}, Unwind {}, Pipeline {}, Admin {}, Ddl {}; see comment above ast_expr_size_is_pinned_at_baseline",
+            std::mem::size_of::<GqlQuery>(),
+            std::mem::size_of::<MutationStatement>(),
+            std::mem::size_of::<MutationClause>(),
+            std::mem::size_of::<MergeClause>(),
+            std::mem::size_of::<MatchClause>(),
+            std::mem::size_of::<WhereClause>(),
+            std::mem::size_of::<UnwindClause>(),
+            std::mem::size_of::<PipelineQuery>(),
+            std::mem::size_of::<AdminStatement>(),
+            std::mem::size_of::<DdlStatement>(),
         );
     }
 

@@ -282,11 +282,11 @@ pub fn restore_db_files_atomic(
         std::fs::rename(live_dir, &bak_dir).map_err(|e| RestoreError::CopyFailed(Error::Io(e)))?;
         // Durably record that the live dir is now `.bak` before writing new
         // content, so a crash mid-copy is recoverable from `.bak`.
-        if let Some(parent) = live_dir.parent() {
-            if let Err(e) = fsync_dir(parent) {
-                let _ = std::fs::rename(&bak_dir, live_dir);
-                return Err(RestoreError::CopyFailed(Error::Io(e)));
-            }
+        if let Some(parent) = live_dir.parent()
+            && let Err(e) = fsync_dir(parent)
+        {
+            let _ = std::fs::rename(&bak_dir, live_dir);
+            return Err(RestoreError::CopyFailed(Error::Io(e)));
         }
     }
 
@@ -523,18 +523,18 @@ fn rollback_db_files(
     // destructive remove only happens AFTER `.bak` is safely reinstated.
     let failed_dir = sibling_with_suffix(live_dir, ".failed");
     let _ = std::fs::remove_dir_all(&failed_dir);
-    if live_dir.exists() {
-        if let Err(e) = std::fs::rename(live_dir, &failed_dir) {
-            // Could not even move the partial aside. `.bak` still holds the
-            // original; instruct manual recovery rather than risk it.
-            return Err(format!(
-                "restore failed and the partial copy at '{}' could not be moved \
+    if live_dir.exists()
+        && let Err(e) = std::fs::rename(live_dir, &failed_dir)
+    {
+        // Could not even move the partial aside. `.bak` still holds the
+        // original; instruct manual recovery rather than risk it.
+        return Err(format!(
+            "restore failed and the partial copy at '{}' could not be moved \
                  aside ({e}) — MANUAL RECOVERY REQUIRED: the original database is \
                  intact at '{}'; remove the partial and rename the backup back",
-                live_dir.display(),
-                bak_dir.display()
-            ));
-        }
+            live_dir.display(),
+            bak_dir.display()
+        ));
     }
 
     if let Err(e) = std::fs::rename(bak_dir, live_dir) {

@@ -2,6 +2,7 @@
 resolver = "3"
 members = [
     "crates/ermya-graph",
+    "crates/ermya-graph-index-example",
     "crates/ermya-graph-python",
     "crates/ermya-graph-protocol",
     "crates/ermya-graph-cli",
@@ -11,7 +12,7 @@ members = [
 ]
 
 [workspace.package]
-version      = "0.13.0"
+version      = "0.14.0"
 edition      = "2024"
 authors      = ["Ermya DB <info@ermya-vector.io>"]
 rust-version = "1.88"
