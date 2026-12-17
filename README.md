@@ -57,7 +57,7 @@ from neo4j import GraphDatabase
 
 driver = GraphDatabase.driver(
     "bolt+ssc://127.0.0.1:7687",  # +ssc accepts a self-signed certificate
-    auth=("ermya", "a-long-password"),
+    auth=("admin", "a-long-password"),
 )
 
 with driver.session(database="neo4j") as session:
@@ -65,6 +65,26 @@ with driver.session(database="neo4j") as session:
     for record in session.run("MATCH (p:Person) RETURN p.name AS name"):
         print(record["name"])
 ```
+
+### Docker
+
+The production server image runs as an unprivileged user and expects its TLS
+certificate and key to be mounted read-only. For a local instance:
+
+```bash
+mkdir -p docker/tls
+openssl req -x509 -newkey rsa:4096 -nodes -days 365 \
+  -keyout docker/tls/server.key -out docker/tls/server.crt \
+  -subj "/CN=localhost"
+chmod 0644 docker/tls/server.key docker/tls/server.crt
+export ERMYA_PASSWORD='replace-with-a-long-password'
+docker compose up --build -d
+```
+
+The Bolt endpoint is then available at `bolt+ssc://127.0.0.1:7688`, with user
+`admin`, database `neo4j`, and the password supplied through
+`ERMYA_PASSWORD`. Set `ERMYA_GRAPH_PORT` before running Compose to choose a
+different host port; the container always listens on `7687`.
 
 ## Differences from Neo4j
 

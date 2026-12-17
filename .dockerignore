@@ -1,10 +1,10 @@
 .git
 .github
+.private
+.venv
 target
 data
-*.crt
 *.key
+*.crt
 **/__pycache__
 **/.pytest_cache
-**/.venv
-
