@@ -1,6 +1,6 @@
 use ermya_graph::{
-    Graph, GraphConfig, IndexEntity, IndexEntityId, Property, Result, SecondaryIndex, WalRecord,
-    WalWriter, backup, props,
+    Error, Graph, GraphConfig, IndexEntity, IndexEntityId, Property, Result, SecondaryIndex,
+    WalRecord, WalWriter, backup, props,
 };
 use ermya_graph_index_example::NameIndex;
 
@@ -195,8 +195,16 @@ fn conflicting_writes_leave_index_at_visible_value() {
         graph.update_node_in_txn(txn, id, &node).unwrap();
     }
     graph.commit_txn(first).unwrap();
-    graph.commit_txn(second).unwrap();
+    assert!(matches!(
+        graph.commit_txn(second),
+        Err(Error::WriteConflict)
+    ));
+    graph.rollback_txn(second).unwrap();
     let visible = graph.node(id).unwrap();
+    assert_eq!(
+        visible.properties().get("name").unwrap().as_str(),
+        Some("Bob")
+    );
     let key = visible
         .properties()
         .get("name")

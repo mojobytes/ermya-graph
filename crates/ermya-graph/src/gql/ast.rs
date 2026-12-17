@@ -125,7 +125,7 @@ pub struct NodePattern {
     /// The node labels to match.
     pub labels: Vec<String>,
     /// Inline property equality constraints.
-    pub props: Vec<(String, Literal)>,
+    pub props: Vec<(String, Expr)>,
 }
 
 /// An edge selector: `-[var:LABEL {key: value}]->`.
@@ -136,7 +136,7 @@ pub struct EdgePattern {
     /// The relationship types to match.
     pub labels: Vec<String>,
     /// Inline property equality constraints.
-    pub props: Vec<(String, Literal)>,
+    pub props: Vec<(String, Expr)>,
     /// The direction of traversal.
     pub direction: AstDirection,
     /// Fixed hop or variable-length range.
@@ -520,7 +520,7 @@ pub enum DdlStatement {
 /// A `CALL <namespace>.<procedure>() YIELD <col> [UNWIND <col> AS <var>] [RETURN …]`
 /// statement.
 ///
-/// The pilot client issues the CALL, YIELD, UNWIND, and RETURN as one Bolt RUN
+/// Clients can issue CALL, YIELD, UNWIND, and RETURN as one Bolt RUN
 /// message, so the parser captures the whole statement. The server then:
 /// 1. executes the built-in procedure to get a list value,
 /// 2. optionally UNWINDs the list into per-element bindings,
@@ -1312,11 +1312,10 @@ mod tests {
     // indirection on every MATCH (the common path) to save bytes off the hot
     // recursion's reach — a worse trade than 5.6's. Deliberate, baseline bumped.
     //
-    // 2026-09-06 (0a8506c, WHERE before MATCH mutations): MutationStatement
-    // gained `where_clause: Option<WhereClause>`, increasing GqlStatement
-    // 304 → 360 (+56). This is a top-level statement, not an Expr recursion
-    // frame; Expr remains 56 bytes. The field is needed to retain the parsed
-    // predicate until the mutation executor applies it before writing.
+    // Issue #12 added MutationStatement::where_clause (+56) so mutations retain
+    // their selection predicate. GqlStatement is still outside parse_expr's
+    // recursive frames and Expr remains 56 bytes. Accept the top-level size
+    // of 360; retain an exact guard against any further unreviewed growth.
 
     #[test]
     fn ast_expr_size_is_pinned_at_baseline() {

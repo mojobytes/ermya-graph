@@ -14,7 +14,7 @@ members = [
 [workspace.package]
 version      = "0.14.0"
 edition      = "2024"
-authors      = ["Ermya DB <info@ermya-vector.io>"]
+authors      = ["Ermya DB <info@ermya.com>"]
 rust-version = "1.88"
 
 [workspace.lints.rust]

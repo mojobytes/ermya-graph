@@ -65,6 +65,8 @@ impl fmt::Display for EdgeId {
 pub enum Error {
     #[error("secondary index error: {0}")]
     SecondaryIndex(String),
+    #[error("transaction write conflict; retry in a new transaction")]
+    WriteConflict,
     #[error("node not found: {0}")]
     NodeNotFound(NodeId),
 
@@ -89,6 +91,13 @@ pub enum Error {
         page_id: u32,
         expected: u32,
         actual: u32,
+    },
+
+    #[error("missing property blob for {entity_kind} {entity_id} in overflow page {page_id}")]
+    MissingPropertyBlob {
+        entity_kind: &'static str,
+        entity_id: u64,
+        page_id: u32,
     },
 
     #[error("buffer pool exhausted: all pages are pinned")]

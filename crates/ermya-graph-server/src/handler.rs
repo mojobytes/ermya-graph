@@ -67,10 +67,10 @@ impl BatchState {
         if self.dirty_count >= max_ops {
             return true;
         }
-        if let Some(first) = self.first_dirty_at {
-            if first.elapsed() >= max_age {
-                return true;
-            }
+        if let Some(first) = self.first_dirty_at
+            && first.elapsed() >= max_age
+        {
+            return true;
         }
         false
     }
@@ -122,9 +122,18 @@ pub type AccessorFactory =
 /// Bolt failure `(code, message)`. Transaction misuse — an inactive `txn_id`,
 /// MVCC disabled, or the per-transaction memory cap tripping — is a client
 /// request problem, so it maps to `Neo.ClientError.Request.Invalid`; the
-/// engine's message is passed through verbatim.
+/// engine's message is sanitized before returning it. Commit-time constraint
+/// violations and write conflicts retain their dedicated wire codes.
 fn map_txn_error(engine_msg: &str) -> (&'static str, String) {
-    ("Neo.ClientError.Request.Invalid", engine_msg.to_owned())
+    if engine_msg.starts_with(crate::graph_accessor::ENGINE_CONSTRAINT_VIOLATED_PREFIX)
+        || engine_msg.starts_with(crate::graph_accessor::ENGINE_WRITE_CONFLICT_PREFIX)
+    {
+        return map_sideeffect_free_engine_error(engine_msg);
+    }
+    (
+        "Neo.ClientError.Request.Invalid",
+        sanitize_engine_error_for_wire(engine_msg),
+    )
 }
 
 /// Per-connection Bolt handler.
@@ -195,13 +204,15 @@ where
     /// verdad. En el árbol de pago el aviso no salta, porque allí sí se lee.
     #[allow(dead_code)]
     admin_registry: MultiTenantHandle,
-    /// The database acquired on the first RUN of this session — `None`
-    /// until the client sends a RUN carrying `extra["db"]`. Dropping
+    /// The database acquired by RUN or BEGIN — `None` until binding. Dropping
     /// the handler releases the underlying connection slot through
     /// `DbHandle`'s RAII guard.
     db_handle: Option<DbHandle>,
+    /// Requested name that acquired this handle; Community may resolve an alias
+    /// to its single canonical database name.
+    bound_database_request: Option<String>,
     /// Per-session accessor wrapping `db_handle.graph()`. Built on the
-    /// first successful RUN (in `try_bind_database`) so subsequent RUNs
+    /// first successful RUN or BEGIN (in `try_bind_database`) so subsequent RUNs
     /// dispatch through it without reconstructing a `DefaultGraphAccessor`
     /// per statement. `None` until that first bind; the query/mutation
     /// dispatchers are only reached after a successful bind, so they expect
@@ -457,6 +468,7 @@ where
             registry,
             admin_registry,
             db_handle: None,
+            bound_database_request: None,
             session_accessor: None,
             accessor_factory: Arc::new(|h| {
                 Arc::new(crate::DefaultGraphAccessor::new(h.graph())) as Arc<dyn GraphAccessor>
@@ -672,7 +684,7 @@ where
             BoltRequest::Discard { extra } => self.handle_discard(&extra).await,
             BoltRequest::Reset => self.handle_reset().await,
             BoltRequest::Goodbye => Ok(true),
-            BoltRequest::Begin { .. } => self.handle_begin().await,
+            BoltRequest::Begin { extra } => self.handle_begin(&extra).await,
             BoltRequest::Commit => self.handle_commit().await,
             BoltRequest::Rollback => self.handle_rollback().await,
         }
@@ -690,25 +702,26 @@ where
         // v0.6.0 Fase 2 Task 5 eje 1 — auth-IP throttle.
         // Short-circuit BEFORE evaluating credentials so an attacker cannot
         // burn CPU on argon2 with arbitrary inputs once they've hit the cap.
-        if let (Some(rl), Some(ip)) = (self.rate_limiter.as_ref(), self.peer_ip) {
-            if rl.auth_cap_active().await && rl.is_auth_blocked(ip).await {
-                crate::metrics::rate_limit_hit("auth_ip");
-                let failures = rl.auth_failures_in_window(ip).await;
-                self.audit
-                    .auth_throttled(crate::audit::AuthThrottledDetails {
-                        client_ip: ip.to_string(),
-                        failures_in_window: failures,
-                        retry_after_seconds: 60,
-                    });
-                self.failed = true;
-                self.send_failure(
-                    "Neo.ClientError.Security.AuthorizationExpired",
-                    "too many authentication failures from this address; \
+        if let (Some(rl), Some(ip)) = (self.rate_limiter.as_ref(), self.peer_ip)
+            && rl.auth_cap_active().await
+            && rl.is_auth_blocked(ip).await
+        {
+            crate::metrics::rate_limit_hit("auth_ip");
+            let failures = rl.auth_failures_in_window(ip).await;
+            self.audit
+                .auth_throttled(crate::audit::AuthThrottledDetails {
+                    client_ip: ip.to_string(),
+                    failures_in_window: failures,
+                    retry_after_seconds: 60,
+                });
+            self.failed = true;
+            self.send_failure(
+                "Neo.ClientError.Security.AuthorizationExpired",
+                "too many authentication failures from this address; \
                      try again in 60 seconds",
-                )
-                .await?;
-                return Ok(false);
-            }
+            )
+            .await?;
+            return Ok(false);
         }
 
         let principal = extra
@@ -816,7 +829,7 @@ where
     }
 
     /// Lazy-bind the per-session [`DbHandle`] using `extra["db"]` from
-    /// the RUN metadata (Bolt 4.0+ contract — see Task 10-bis).
+    /// RUN or BEGIN metadata. BEGIN supplies the default on an unbound session.
     ///
     /// Returns `Ok(true)` when a FAILURE has been sent on the wire and
     /// the caller must abort the RUN. Returns `Ok(false)` when binding
@@ -832,9 +845,8 @@ where
     /// official driver fail as soon as the application opens its
     /// second `session(database=...)` against a different name.
     ///
-    /// (Mid-**transaction** switching — a different `db` arriving on a
-    /// RUN inside an open BEGIN/COMMIT — is a different rule and stays
-    /// reserved for the day explicit transactions land.)
+    /// Switching databases inside an explicit transaction is rejected before
+    /// releasing its handle, so RESET can roll back the original transaction.
     ///
     /// Cases:
     ///
@@ -863,6 +875,18 @@ where
         // Clone the registry Arc into a local so the match below stays readable.
         let registry = self.registry.clone();
 
+        if run_extra
+            .iter()
+            .any(|(key, value)| key == "db" && !matches!(value, PackStreamValue::String(_)))
+        {
+            self.fail_with(
+                "Neo.ClientError.Request.Invalid",
+                "database must be a string",
+            )
+            .await?;
+            return Ok(true);
+        }
+
         let requested_db = run_extra
             .iter()
             .find(|(k, _)| k == "db")
@@ -875,7 +899,20 @@ where
 
         match (&self.db_handle, requested_db) {
             (Some(_), None) => Ok(false),
-            (Some(handle), Some(name)) if handle.database_name() == name => Ok(false),
+            (Some(handle), Some(name))
+                if handle.database_name() == name
+                    || self.bound_database_request.as_deref() == Some(name) =>
+            {
+                Ok(false)
+            }
+            (Some(_), Some(_)) if self.open_txn.is_some() => {
+                self.fail_with(
+                    "Neo.ClientError.Request.Invalid",
+                    "cannot change database inside an open transaction",
+                )
+                .await?;
+                Ok(true)
+            }
             (Some(_), Some(name)) => {
                 // Per-RUN rebind. Drop the previous handle so RAII
                 // releases its connection slot before we ask the
@@ -884,6 +921,7 @@ where
                 // database could see N+1 acquires under heavy
                 // multi-DB churn from the same session.
                 self.db_handle = None;
+                self.bound_database_request = None;
                 self.session_accessor = None;
                 self.acquire_and_bind(&registry, name, &username).await
             }
@@ -950,6 +988,7 @@ where
                 let accessor = (self.accessor_factory)(&handle);
                 self.session_accessor = Some(accessor);
                 self.db_handle = Some(handle);
+                self.bound_database_request = Some(db_name.to_owned());
                 // Re-emit the auth-success event with the freshly-bound
                 // database name so audit consumers that correlate
                 // sessions with databases (the common case in v0.4.x)
@@ -1282,24 +1321,25 @@ where
         // is identity-agnostic. Sessions without a `db_handle` (legacy
         // single-database path) skip this branch and rely on the
         // existing engine-level semantics.
-        if let Some(handle) = self.db_handle.as_ref() {
-            if handle.access_level() == AccessLevel::Read && ast_is_mutating(&stmt) {
-                let database = handle.database_name().to_owned();
-                let user = self.current_username().to_owned();
-                self.failed = true;
-                self.audit.access_denied(
-                    self.connection_id,
-                    Some(&user),
-                    AccessDeniedReason::WriteGateForbidden,
-                    Some(&database),
-                );
-                self.send_failure(
-                    "Neo.ClientError.Security.Forbidden",
-                    "write operation not permitted with READ-only grant",
-                )
-                .await?;
-                return Ok(false);
-            }
+        if let Some(handle) = self.db_handle.as_ref()
+            && handle.access_level() == AccessLevel::Read
+            && ast_is_mutating(&stmt)
+        {
+            let database = handle.database_name().to_owned();
+            let user = self.current_username().to_owned();
+            self.failed = true;
+            self.audit.access_denied(
+                self.connection_id,
+                Some(&user),
+                AccessDeniedReason::WriteGateForbidden,
+                Some(&database),
+            );
+            self.send_failure(
+                "Neo.ClientError.Security.Forbidden",
+                "write operation not permitted with READ-only grant",
+            )
+            .await?;
+            return Ok(false);
         }
 
         // Capture the statement kind before the executor consumes
@@ -1775,22 +1815,22 @@ where
         Ok(false)
     }
 
+    fn rollback_open_transaction(&mut self) {
+        if let Some(txn_id) = self.open_txn.take()
+            && let Some(accessor) = self.session_accessor.as_deref()
+            && let Err(e) = accessor.rollback_txn(txn_id)
+        {
+            tracing::warn!(
+                conn = self.connection_id,
+                "rollback of abandoned transaction failed: {e}"
+            );
+        }
+    }
+
     async fn handle_reset(&mut self) -> Result<bool> {
         self.failed = false;
         self.pending_result = None;
-        // RESET returns the session to a clean state: an open explicit
-        // transaction is abandoned (rolled back), matching how a driver expects
-        // RESET to clear in-flight work.
-        if let Some(txn_id) = self.open_txn.take() {
-            if let Some(accessor) = self.session_accessor.as_deref() {
-                if let Err(e) = accessor.rollback_txn(txn_id) {
-                    tracing::warn!(
-                        conn = self.connection_id,
-                        "rollback of open txn during RESET failed: {e}"
-                    );
-                }
-            }
-        }
+        self.rollback_open_transaction();
         if let Err(e) = self.flush_pending_batch() {
             tracing::warn!(conn = self.connection_id, "flush during RESET failed: {e}");
         }
@@ -1799,14 +1839,8 @@ where
         Ok(false)
     }
 
-    /// Handles `BEGIN`: opens an explicit transaction on the session's bound
-    /// database and stores its `txn_id` so subsequent statements know a
-    /// transaction is open.
-    ///
-    /// A `BEGIN` before the session has bound a database (no `RUN` yet) has no
-    /// graph to open the transaction on, so it fails with `Request.Invalid`
-    /// rather than panicking — the driver must select a database first.
-    async fn handle_begin(&mut self) -> Result<bool> {
+    /// Bind and authorize the database before opening an explicit transaction.
+    async fn handle_begin(&mut self, extra: &[(String, PackStreamValue)]) -> Result<bool> {
         if self.open_txn.is_some() {
             self.failed = true;
             self.send_failure(
@@ -1816,15 +1850,23 @@ where
             .await?;
             return Ok(false);
         }
-        let Some(accessor) = self.session_accessor.as_deref() else {
-            self.failed = true;
-            self.send_failure(
-                "Neo.ClientError.Request.Invalid",
-                "no database selected; run a statement selecting a database before BEGIN",
-            )
-            .await?;
-            return Ok(false);
+        let default_extra;
+        let extra = if self.db_handle.is_none() && !extra.iter().any(|(key, _)| key == "db") {
+            default_extra = vec![(
+                "db".to_owned(),
+                PackStreamValue::String(crate::registry::COMMUNITY_DATABASE.to_owned()),
+            )];
+            &default_extra
+        } else {
+            extra
         };
+        if self.try_bind_database(extra).await? {
+            return Ok(false);
+        }
+        let accessor = self
+            .session_accessor
+            .as_deref()
+            .expect("successful binding installs accessor");
         match accessor.begin_txn() {
             Ok(txn_id) => {
                 self.open_txn = Some(txn_id);
@@ -1867,9 +1909,6 @@ where
             .await?;
             return Ok(false);
         };
-        // Clear the session state up front: whether the engine call succeeds or
-        // fails, the transaction is no longer the session's open one.
-        self.open_txn = None;
         let accessor = self
             .session_accessor
             .as_deref()
@@ -1881,10 +1920,16 @@ where
         };
         match outcome {
             Ok(()) => {
+                self.open_txn = None;
                 self.send_response(&BoltResponse::Success { metadata: vec![] })
                     .await?;
             }
             Err(e) => {
+                if commit {
+                    self.rollback_open_transaction();
+                } else {
+                    self.open_txn = None;
+                }
                 self.failed = true;
                 let (code, message) = map_txn_error(&e);
                 self.send_failure(code, &message).await?;
@@ -2006,10 +2051,7 @@ where
     /// selected (identical to `dispatch_ddl`), falling back to the default graph
     /// for single-database sessions. The built-in procedures
     /// (`vertex_labels`/`edge_types`) read only that database's label indexes.
-    async fn dispatch_call(
-        &mut self,
-        stmt: Box<ermya_graph::gql::CallStatement>,
-    ) -> Result<bool> {
+    async fn dispatch_call(&mut self, stmt: Box<ermya_graph::gql::CallStatement>) -> Result<bool> {
         use ermya_graph::call::{ProcedureKind, resolve_procedure};
 
         // Los procedimientos de copia en caliente son asíncronos, cuelgan del
@@ -2250,6 +2292,7 @@ where
     /// so `closed_window_drops` reports unconditionally when drops
     /// accumulated; a window with zero drops stays silent.
     fn drop(&mut self) {
+        self.rollback_open_transaction();
         self.drain_slow_query_drops(std::time::Instant::now() + std::time::Duration::from_secs(61));
         // v0.6.0 Fase 2 Task 5 eje 4 — one aggregate bandwidth-throttle
         // audit entry per connection, emitted only when the cap actually
@@ -2348,6 +2391,12 @@ pub fn map_sideeffect_free_engine_error(msg: &str) -> (&'static str, String) {
         // distinguish a uniqueness failure from a generic execution error.
         (
             "Neo.ClientError.Schema.ConstraintValidationFailed",
+            sanitize_engine_error_for_wire(rest),
+        )
+    } else if let Some(rest) = msg.strip_prefix(crate::graph_accessor::ENGINE_WRITE_CONFLICT_PREFIX)
+    {
+        (
+            "Neo.TransientError.Transaction.Outdated",
             sanitize_engine_error_for_wire(rest),
         )
     } else if let Some(rest) = msg.strip_prefix(crate::graph_accessor::ENGINE_TXN_MEMORY_CAP_PREFIX)
@@ -2456,7 +2505,7 @@ const fn registry_error_to_access_denied_reason(e: &RegistryError) -> Option<Acc
 /// Map a [`RegistryError`] to the Bolt wire `code`.
 ///
 /// Mapping table per spec §8 of
-/// `docs/superpowers/specs/2026-04-23-multi-database-design.md`. Kept
+/// `docs/specs/2026-04-23-multi-database-design.md`. Kept
 /// next to the handler so a reviewer can check the wire contract
 /// without crossing module boundaries; pinned by an exhaustive unit
 /// test in this file's `tests` module.

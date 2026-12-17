@@ -6,7 +6,7 @@
 //! sibling tests (`startup_test.rs`, `listener_test.rs`) use the same
 //! gate. The metrics endpoint itself is plain HTTP regardless.
 //!
-//! Cycle layout (see `docs/superpowers/plans/2026-05-18-observability-task-1-metrics.md`):
+//! Cycle layout (see `docs/plans/2026-05-18-observability-task-1-metrics.md`):
 //! - C2: endpoint serves 200 + Prometheus text format.
 //! - C3: `ermya_active_connections` gauge — delta-assertion E2E.
 //! - C4+: counters/gauges/histograms (added by later cycles).
@@ -32,7 +32,9 @@ use ermya_graph_protocol::{BOLT_MAGIC, PackStreamValue, decode_response, encode_
 use ermya_graph_server::{ServerConfig, ServerHandle};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
-use tokio::sync::{oneshot, watch};
+use tokio::sync::{Mutex, oneshot, watch};
+
+static BOLT_METRICS_TEST_LOCK: Mutex<()> = Mutex::const_new(());
 
 // ── Cycle 2: exporter endpoint ──────────────────────────────────────────────
 
@@ -299,6 +301,12 @@ async fn open_raw_bolt_connection(addr: SocketAddr) -> TcpStream {
         .await
         .expect("write bolt handshake");
     stream.flush().await.expect("flush bolt handshake");
+    let mut selected_version = [0u8; 4];
+    stream
+        .read_exact(&mut selected_version)
+        .await
+        .expect("read bolt handshake response");
+    assert_eq!(selected_version, [0x00, 0x00, 0x04, 0x04]);
     stream
 }
 
@@ -326,6 +334,7 @@ where
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn active_connections_gauge_increments_on_connect_and_decrements_on_close() {
+    let _serial = BOLT_METRICS_TEST_LOCK.lock().await;
     let (bolt_addr, metrics_addr, shutdown_tx, server_join) = spawn_test_server().await;
 
     // Snapshot before opening any connection. Delta-based so the
@@ -337,7 +346,7 @@ async fn active_connections_gauge_increments_on_connect_and_decrements_on_close(
     // the task spawned by `listener::serve_with` — that spawn happens
     // immediately after `accept()` returns, but is not synchronous with
     // the client-side `connect()` completing, so we poll until visible.
-    let stream = open_raw_bolt_connection(bolt_addr).await;
+    let mut stream = open_raw_bolt_connection(bolt_addr).await;
 
     let saw_increment = poll_until(Duration::from_secs(2), Duration::from_millis(20), || {
         // `metrics_addr: SocketAddr` is `Copy`, so the `async move`
@@ -354,9 +363,10 @@ async fn active_connections_gauge_increments_on_connect_and_decrements_on_close(
         "gauge did not increment within 2 s (before={before}, during={during})",
     );
 
-    // Close the client side. The server's read returns EOF → handshake
-    // future returns Err → handler task ends → `connection_closed`
-    // runs. Same timing caveat as above: poll for decrement.
+    // Close the client side explicitly. Sending FIN makes the EOF
+    // observable by the server even when the runner delays destruction
+    // of the local socket under load.
+    stream.shutdown().await.expect("shutdown bolt connection");
     drop(stream);
 
     let saw_decrement = poll_until(
@@ -566,6 +576,7 @@ async fn send_bolt_run_and_pull(addr: SocketAddr, db: &str, query: &str) {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn bolt_messages_counter_increments_on_hello_success() {
+    let _serial = BOLT_METRICS_TEST_LOCK.lock().await;
     let (bolt_addr, metrics_addr, shutdown_tx, server_join) = spawn_test_server().await;
 
     let before = snapshot(
@@ -629,6 +640,7 @@ async fn send_bolt_hello_with_creds(addr: SocketAddr, user: &str, pass: &str) ->
 #[cfg(unix)]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn auth_attempts_counter_increments_on_success_and_failure() {
+    let _serial = BOLT_METRICS_TEST_LOCK.lock().await;
     let (bolt_addr, metrics_addr, shutdown_tx, server_join, _tmp) =
         spawn_test_server_with_db("authdb").await;
 
@@ -727,6 +739,7 @@ async fn send_bolt_run_no_pull(addr: SocketAddr, db: &str, query: &str) -> BoltR
 #[cfg(unix)]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn queries_counter_and_histogram_on_successful_run() {
+    let _serial = BOLT_METRICS_TEST_LOCK.lock().await;
     let (bolt_addr, metrics_addr, shutdown_tx, server_join, _tmp) =
         spawn_test_server_with_db("qdb").await;
 
@@ -738,10 +751,7 @@ async fn queries_counter_and_histogram_on_successful_run() {
         &metrics_addr,
         "ermya_queries_total",
         &[
-            (
-                "database",
-                ermya_graph_server::registry::COMMUNITY_DATABASE,
-            ),
+            ("database", ermya_graph_server::registry::COMMUNITY_DATABASE),
             ("outcome", "success"),
         ],
     )
@@ -750,10 +760,7 @@ async fn queries_counter_and_histogram_on_successful_run() {
         &metrics_addr,
         "ermya_query_duration_seconds_count",
         &[
-            (
-                "database",
-                ermya_graph_server::registry::COMMUNITY_DATABASE,
-            ),
+            ("database", ermya_graph_server::registry::COMMUNITY_DATABASE),
             ("kind", "query"),
         ],
     )
@@ -762,10 +769,7 @@ async fn queries_counter_and_histogram_on_successful_run() {
         &metrics_addr,
         "ermya_query_duration_seconds_sum",
         &[
-            (
-                "database",
-                ermya_graph_server::registry::COMMUNITY_DATABASE,
-            ),
+            ("database", ermya_graph_server::registry::COMMUNITY_DATABASE),
             ("kind", "query"),
         ],
     )
@@ -781,10 +785,7 @@ async fn queries_counter_and_histogram_on_successful_run() {
                 &metrics_addr,
                 "ermya_queries_total",
                 &[
-                    (
-                        "database",
-                        ermya_graph_server::registry::COMMUNITY_DATABASE,
-                    ),
+                    ("database", ermya_graph_server::registry::COMMUNITY_DATABASE),
                     ("outcome", "success"),
                 ],
             )
@@ -801,10 +802,7 @@ async fn queries_counter_and_histogram_on_successful_run() {
                 &metrics_addr,
                 "ermya_query_duration_seconds_count",
                 &[
-                    (
-                        "database",
-                        ermya_graph_server::registry::COMMUNITY_DATABASE,
-                    ),
+                    ("database", ermya_graph_server::registry::COMMUNITY_DATABASE),
                     ("kind", "query"),
                 ],
             )
@@ -824,10 +822,7 @@ async fn queries_counter_and_histogram_on_successful_run() {
         &metrics_addr,
         "ermya_query_duration_seconds_sum",
         &[
-            (
-                "database",
-                ermya_graph_server::registry::COMMUNITY_DATABASE,
-            ),
+            ("database", ermya_graph_server::registry::COMMUNITY_DATABASE),
             ("kind", "query"),
         ],
     )
@@ -844,6 +839,7 @@ async fn queries_counter_and_histogram_on_successful_run() {
 #[cfg(unix)]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn queries_counter_outcome_error_on_syntax_failure() {
+    let _serial = BOLT_METRICS_TEST_LOCK.lock().await;
     let (bolt_addr, metrics_addr, shutdown_tx, server_join, _tmp) =
         spawn_test_server_with_db("edb").await;
 
@@ -851,10 +847,7 @@ async fn queries_counter_outcome_error_on_syntax_failure() {
         &metrics_addr,
         "ermya_queries_total",
         &[
-            (
-                "database",
-                ermya_graph_server::registry::COMMUNITY_DATABASE,
-            ),
+            ("database", ermya_graph_server::registry::COMMUNITY_DATABASE),
             ("outcome", "error"),
         ],
     )
@@ -877,10 +870,7 @@ async fn queries_counter_outcome_error_on_syntax_failure() {
                 &metrics_addr,
                 "ermya_queries_total",
                 &[
-                    (
-                        "database",
-                        ermya_graph_server::registry::COMMUNITY_DATABASE,
-                    ),
+                    ("database", ermya_graph_server::registry::COMMUNITY_DATABASE),
                     ("outcome", "error"),
                 ],
             )
@@ -925,6 +915,7 @@ fn label_guard_caps_database_label_to_other() {
 #[cfg(unix)]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn bolt_messages_counter_increments_on_run_and_pull() {
+    let _serial = BOLT_METRICS_TEST_LOCK.lock().await;
     let (bolt_addr, metrics_addr, shutdown_tx, server_join, _tmp) =
         spawn_test_server_with_db("qdb").await;
 
@@ -993,6 +984,7 @@ async fn bolt_messages_counter_increments_on_run_and_pull() {
 #[cfg(unix)]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn wal_fsync_histogram_has_samples_after_writes() {
+    let _serial = BOLT_METRICS_TEST_LOCK.lock().await;
     // `N_WRITES` lives at the top of the body so clippy's
     // `items_after_statements` lint stays quiet. The `_f64` companion
     // is declared as a literal (not a cast) to satisfy
@@ -1007,12 +999,7 @@ async fn wal_fsync_histogram_has_samples_after_writes() {
     // Snapshot before any writes. The recorder is process-global so
     // sibling tests in the same binary may have already produced samples
     // — we assert a delta, not an absolute count.
-    let before = snapshot(
-        &metrics_addr,
-        "ermya_wal_fsync_duration_seconds_count",
-        &[],
-    )
-    .await;
+    let before = snapshot(&metrics_addr, "ermya_wal_fsync_duration_seconds_count", &[]).await;
 
     for i in 0..N_WRITES {
         // Each call opens a fresh Bolt session, runs CREATE, drains
@@ -1030,23 +1017,14 @@ async fn wal_fsync_histogram_has_samples_after_writes() {
         Duration::from_secs(5),
         Duration::from_millis(50),
         || async move {
-            let now = scrape_value(
-                &metrics_addr,
-                "ermya_wal_fsync_duration_seconds_count",
-                &[],
-            )
-            .await;
+            let now =
+                scrape_value(&metrics_addr, "ermya_wal_fsync_duration_seconds_count", &[]).await;
             (now - before) >= N_WRITES_F64
         },
     )
     .await;
 
-    let after = scrape_value(
-        &metrics_addr,
-        "ermya_wal_fsync_duration_seconds_count",
-        &[],
-    )
-    .await;
+    let after = scrape_value(&metrics_addr, "ermya_wal_fsync_duration_seconds_count", &[]).await;
     assert!(
         saw_samples,
         "expected >= {N_WRITES} new fsync samples in histogram, \
@@ -1151,6 +1129,7 @@ async fn spawn_test_server_with_slow_log(
 #[cfg(unix)]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn slow_query_threshold_zero_is_a_kill_switch() {
+    let _serial = BOLT_METRICS_TEST_LOCK.lock().await;
     // threshold=0 must short-circuit emit_query_pair: no slow_query line
     // ever lands, regardless of how slow the RUNs are. This is the
     // deterministic proof that handle_run is wired through
@@ -1275,6 +1254,7 @@ fn install_capture_subscriber_once() {
 #[cfg(unix)]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn handle_run_emits_tracing_span_with_dynamic_fields() {
+    let _serial = BOLT_METRICS_TEST_LOCK.lock().await;
     install_capture_subscriber_once();
 
     // threshold huge so the slow-query path never fires; we only want the
@@ -1434,6 +1414,7 @@ async fn spawn_test_server_with_db_and_cap(
 #[cfg(unix)]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn result_capped_counter_increments_on_over_cap_query() {
+    let _serial = BOLT_METRICS_TEST_LOCK.lock().await;
     let db = "capdb";
     let (bolt_addr, metrics_addr, shutdown_tx, server_join, _tmp) =
         spawn_test_server_with_db_and_cap(db, 3).await;
@@ -1441,10 +1422,7 @@ async fn result_capped_counter_increments_on_over_cap_query() {
     // La medida lleva el nombre de la base que el servidor SIRVIÓ, no el que
     // pidió la consulta: esta edición tiene una sola base y su nombre es fijo,
     // así que el nombre pedido se ignora al resolver.
-    let labels: &[(&str, &str)] = &[(
-        "database",
-        ermya_graph_server::registry::COMMUNITY_DATABASE,
-    )];
+    let labels: &[(&str, &str)] = &[("database", ermya_graph_server::registry::COMMUNITY_DATABASE)];
     let before = snapshot(&metrics_addr, "ermya_result_capped_total", labels).await;
 
     // Seed 10 nodes then MATCH them on the SAME connection so the read

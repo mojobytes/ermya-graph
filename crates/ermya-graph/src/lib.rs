@@ -67,7 +67,7 @@ pub use query::traversal::{Strategy, TraversalBuilder};
 pub use query::weighted_path::WeightedPathQuery;
 pub use query::{Direction, Path};
 
-// Storage types — needed by enterprise crate for adjacency index integration.
+// Storage types exposed for external adjacency-index implementations.
 pub use storage::codec::adjacency_codec::AdjacencyPointer;
 
 // WAL types — needed by external crates for transaction boundaries and recovery.
@@ -89,3 +89,6 @@ pub use gql::eval_set_value;
 
 #[doc(hidden)]
 pub use gql::literal_to_property;
+
+#[cfg(test)]
+mod issue17_tests;
