@@ -77,7 +77,7 @@ pub trait SecondaryIndex: Send + Sync {
 struct RegisteredIndex {
     index: Box<dyn SecondaryIndex>,
     /// An apply failure may have modified an index partially. Queries fail
-    /// closed until a successful rebuild or a new registration after reopen.
+    /// closed until the graph is reopened and the index registered again.
     invalid_reason: Option<String>,
 }
 

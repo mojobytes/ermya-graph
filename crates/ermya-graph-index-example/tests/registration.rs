@@ -408,6 +408,32 @@ fn old_snapshot_finds_entity_deleted_by_newer_transaction() {
 }
 
 #[test]
+fn old_snapshot_finds_edge_deleted_by_newer_transaction() {
+    let mut graph = Graph::new();
+    graph.enable_mvcc();
+    let a = graph.add_node("Person", props! {}).unwrap();
+    let b = graph.add_node("Person", props! {}).unwrap();
+    let edge = graph
+        .add_edge("KNOWS", a, b, props! { "name" => "friend" })
+        .unwrap();
+    graph
+        .register_secondary_index(Box::new(NameIndex::new()))
+        .unwrap();
+    let old = graph.begin_txn().unwrap();
+    let writer = graph.begin_txn().unwrap();
+    graph.remove_edge_in_txn(writer, edge).unwrap();
+    graph.commit_txn(writer).unwrap();
+    graph.vacuum_once().unwrap();
+    assert_eq!(
+        graph
+            .lookup_secondary_index_in_txn(old, "example.name", b"friend")
+            .unwrap(),
+        vec![IndexEntityId::Edge(edge)]
+    );
+    graph.rollback_txn(old).unwrap();
+}
+
+#[test]
 fn reopen_rebuilds_committed_index_before_returning_graph() {
     let dir = tempfile::tempdir().unwrap();
     let id = {

@@ -72,7 +72,7 @@ based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Added reproducible Python wheel builds and tagged GitHub release automation.
 
 [Unreleased]: https://github.com/mojobytes/ermya-graph/compare/v0.14.0...HEAD
-[0.14.0]: https://github.com/mojobytes/ermya-graph/compare/v0.13.1...v0.14.0
+[0.14.0]: https://github.com/mojobytes/ermya-graph/compare/v0.13.4...v0.14.0
 [0.13.4]: https://github.com/mojobytes/ermya-graph/compare/v0.13.3...v0.13.4
 [0.13.3]: https://github.com/mojobytes/ermya-graph/compare/v0.13.2...v0.13.3
 [0.13.2]: https://github.com/mojobytes/ermya-graph/compare/v0.13.1...v0.13.2

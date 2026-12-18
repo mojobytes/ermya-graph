@@ -4,14 +4,15 @@
 
 El usuario pidió implementar la issue #19 con SOLID y TDD, QR tras cada fase,
 validación totalmente verde, commit, push y una nueva release. La API y las
-pruebas están implementadas. La preparación de la 0.14.0 está **bloqueada** por
-`cargo audit`; no se ha subido la rama de entrega, abierto PR, creado tag ni
-publicado la release. El plan de iTerm está en la revisión 28: `p6` bloqueado;
-`q6`, `p7` y `q7` pendientes.
+pruebas están implementadas. La validación local de la fase 6 pasó. No se ha
+subido la rama de entrega, abierto PR, creado tag ni publicado la release.
+El QR de fase 6 está cerrado en `docs/reports/2026-12-18-issue-19-release-qr.md`.
+Quedan pendientes las fases de publicación y cierre.
 
 ## Código y repositorio
 
-- Checkout: `community`, rama `develop_santi`, commit `fbc47b9`.
+- Checkout: `community`, rama `develop_santi`, commit `78df43a` más los cambios
+  locales de la fase 6.
 - `8f71b20`: API pública de índices secundarios, ciclo transaccional,
   reconstrucción tras WAL, crate de ejemplo y pruebas externas; versión 0.14.0.
 - `fbc47b9`: merge de `github/develop` (`ed94f73`, versión 0.13.4) y adaptación de
@@ -30,22 +31,24 @@ publicado la release. El plan de iTerm está en la revisión 28: `p6` bloqueado;
 - `cargo +1.88 fmt --all -- --check`: pasa.
 - `cargo +1.88 clippy --workspace --all-targets --locked -- -D warnings`: pasa.
 - `cargo +1.88 test --workspace --exclude ermya-graph-python --features plain-tcp --locked --quiet -- --test-threads=1`: pasa, incluidos 19 tests externos del índice. Cuatro tests de core y uno de integración permanecen ignorados según la suite.
-- `cargo audit`: **falla**, cuatro vulnerabilidades: `serde_json` 1.0.149
-  (`RUSTSEC-2026-0659`, `RUSTSEC-2026-0650`, `RUSTSEC-2026-0649`; mínimo
-  corregido 1.0.157) y `url` 2.5.8 (`RUSTSEC-2026-0592`; mínimo corregido
-  2.5.9). También informa cuatro avisos no bloqueantes de unsound/yanked.
-- Aún pendientes: `cargo package -p ermya-graph --locked`, suite Python y QR
-  del merge; no se iniciaron tras el fallo de audit y la orden de cerrar sesión.
-- El QR de las fases 1–5 se completó antes del merge. Debe repetirse sobre las
-  fuentes integradas cuando la fase 6 esté verde.
+- `Cargo.lock` actualizado a `serde_json` 1.0.157, `url` 2.5.9 y
+  `form_urlencoded` 1.2.3. `cargo audit` pasa sin vulnerabilidades; informa
+  cuatro avisos no bloqueantes de unsound/yanked.
+- Sobre el lockfile actualizado pasan el formato, Clippy y la suite Rust
+  indicados arriba, `cargo +1.88 package -p ermya-graph --locked --offline`
+  y 165 tests Python con `uv run --no-project --with
+  ./crates/ermya-graph-python --with pytest python -m pytest
+  crates/ermya-graph-python/tests -q` bajo Rust 1.88.
+- La versión del paquete Python se corrigió de 0.13.4 a 0.14.0 y el enlace del
+  changelog compara 0.14.0 con 0.13.4.
+- El QR de las fases 1–5 se completó antes del merge. El QR de fase 6 revisó
+  las fuentes integradas y añadió una prueba de snapshot antiguo de arista.
 
 ## Reanudación y cierre
 
-Actualizar las dos dependencias del lockfile a versiones corregidas compatibles
-con Rust 1.88, repetir `cargo audit`, formato, Clippy y la suite afectada, luego
-empaquetado y Python. Tras QR de fase 6, subir la rama de entrega, integrar por
+Subir la rama de entrega, integrar por
 PR en `develop` y `main`, crear el tag `v0.14.0` en `main` y comprobar el
-workflow de release y sus artefactos. No repetir el commit ni el merge.
+workflow de release y sus artefactos. No repetir el merge.
 
 ## Limpieza de cierre
 
