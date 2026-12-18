@@ -1,58 +1,32 @@
-# Issue #19 / release 0.14.0 — handoff (2026-12-17)
+# Release 0.14.0 — entrega de #19, #20 y #21 (2026-12-18)
 
-## Objetivo y estado
+## Estado
 
-El usuario pidió implementar la issue #19 con SOLID y TDD, QR tras cada fase,
-validación totalmente verde, commit, push y una nueva release. La API y las
-pruebas están implementadas. La validación local de la fase 6 pasó. La rama
-`develop_santi` se subió a GitHub; no se ha abierto PR, creado tag ni publicado
-la release. Los tokens de `gh` están caducados y bloquean la gestión de PR y CI.
-El QR de fase 6 está cerrado en `docs/reports/2026-12-18-issue-19-release-qr.md`.
-Quedan pendientes las fases de publicación y cierre.
+La implementación y revisión de las tres issues está en `develop_santi`.
+El PR [#22](https://github.com/mojobytes/ermya-graph/pull/22) apunta a `develop`
+y sus seis checks de CI pasaron sobre `ceaabca`. No se ha integrado en `develop`
+ni en `main`, creado el tag `v0.14.0` o publicado la release.
 
-## Código y repositorio
+## Alcance y evidencia
 
-- Checkout: `community`, rama `develop_santi`, commit de entrega `5e9a23c`.
-- `8f71b20`: API pública de índices secundarios, ciclo transaccional,
-  reconstrucción tras WAL, crate de ejemplo y pruebas externas; versión 0.14.0.
-- `fbc47b9`: merge de `github/develop` (`ed94f73`, versión 0.13.4) y adaptación de
-  la prueba de escrituras concurrentes a `Error::WriteConflict`.
-- Seis conflictos del merge se resolvieron preservando las validaciones de
-  escritura y recuperación de 0.13.4 y la extensión de índices.
-- El trabajo local previo en `.dockerignore`, `README.md` y `Dockerfile` quedó
-  preservado en el commit `9dc45e8` de la rama remota
-  `wip/local-container-docs-2026-12-17`, autorizada por el usuario. En este
-  checkout permanecen sin tocar `.gitignore` (modificado) y `AGENTS.md`,
-  `SESSION_HANDOFF.md`, `compose.yaml` (no versionados). El handoff
-  `SESSION_HANDOFF.md` es previo y describe la sesión de 0.13.4; no se reescribió.
+| Requisito | Estado | Evidencia |
+| --- | --- | --- |
+| #19: índices secundarios y versión 0.14.0 | Demostrado | `docs/reports/2026-12-18-issue-19-release-qr.md`; commit `8f71b20` |
+| Resolver `cargo audit` | Demostrado | Commit `5e9a23c`; cero vulnerabilidades, cuatro avisos no bloqueantes; `Cargo.lock` SHA-256 `5a6d2854183fddec6436c1c34a1b07ef55eb60b84425a8f6ab4e6216f10df234` |
+| #20: almacenamiento privado transaccional | Demostrado en Community | `docs/reports/2026-12-18-issues-20-21-qr.md`; commit `f494409` |
+| #21: hook de listener autenticado y ciclo de vida | Demostrado en Community | `docs/reports/2026-12-18-issues-20-21-qr.md`; commit `f494409` |
+| Adaptador HTTP Enterprise con dos usuarios y dos bases sobre esta revisión Community | Pendiente de verificar | Hay test HTTP local en Enterprise, pero no se ejecutó sobre `ceaabca` |
+| Integración, tag y publicación | Pendiente | PR #22 abierto; CI verde en `ceaabca` |
 
-## Validación sobre el merge
+El commit `ceaabca` corrige el formato del test de restauración detectado por
+CI. Pasaron `cargo +1.88 fmt --all -- --check`, Clippy del workspace sin
+`plain-tcp`, Clippy de servidor y test de startup con `plain-tcp`, la suite Rust
+completa con `plain-tcp`, el empaquetado del crate core y 165 tests Python.
+CI del PR confirmó seis checks verdes. El QR de #20/#21 documenta los límites
+del Clippy ampliado y de la integración Enterprise.
 
-- `cargo +1.88 fmt --all -- --check`: pasa.
-- `cargo +1.88 clippy --workspace --all-targets --locked -- -D warnings`: pasa.
-- `cargo +1.88 test --workspace --exclude ermya-graph-python --features plain-tcp --locked --quiet -- --test-threads=1`: pasa, incluidos 19 tests externos del índice. Cuatro tests de core y uno de integración permanecen ignorados según la suite.
-- `Cargo.lock` actualizado a `serde_json` 1.0.157, `url` 2.5.9 y
-  `form_urlencoded` 1.2.3. `cargo audit` pasa sin vulnerabilidades; informa
-  cuatro avisos no bloqueantes de unsound/yanked.
-- Sobre el lockfile actualizado pasan el formato, Clippy y la suite Rust
-  indicados arriba, `cargo +1.88 package -p ermya-graph --locked --offline`
-  y 165 tests Python con `uv run --no-project --with
-  ./crates/ermya-graph-python --with pytest python -m pytest
-  crates/ermya-graph-python/tests -q` bajo Rust 1.88.
-- La versión del paquete Python se corrigió de 0.13.4 a 0.14.0 y el enlace del
-  changelog compara 0.14.0 con 0.13.4.
-- El QR de las fases 1–5 se completó antes del merge. El QR de fase 6 revisó
-  las fuentes integradas y añadió una prueba de snapshot antiguo de arista.
+## Estado local ajeno a esta entrega
 
-## Reanudación y cierre
-
-Con autenticación GitHub restaurada, abrir PR de `develop_santi` a `develop`,
-integrar después en `main`, crear el tag `v0.14.0` en `main` y comprobar el
-workflow de release y sus artefactos. No repetir el merge local.
-
-## Limpieza de cierre
-
-`cargo-sweep-sweep 0.8.0`: `cargo sweep --dry-run --time 5` y
-`cargo sweep --time 5` sobre este workspace informaron que no había nada que
-limpiar en `target` (0 bytes). No se creó zona auxiliar de trabajo ni se
-inspeccionaron o borraron otros directorios temporales.
+Se preservan sin tocar `.gitignore` (modificado) y `AGENTS.md`,
+`SESSION_HANDOFF.md`, `compose.yaml` (no versionados). El trabajo previo de
+contenedores permanece en `wip/local-container-docs-2026-12-17`.
