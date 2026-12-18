@@ -63,6 +63,8 @@ impl fmt::Display for EdgeId {
 /// All errors produced by `ErmyaGraph`.
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
+    #[error("private extension storage error: {0}")]
+    PrivateStorage(String),
     #[error("secondary index error: {0}")]
     SecondaryIndex(String),
     #[error("transaction write conflict; retry in a new transaction")]

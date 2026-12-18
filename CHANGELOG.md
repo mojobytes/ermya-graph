@@ -13,6 +13,10 @@ based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   lookup and WAL recovery support.
 - Added an external example crate and regression tests for index lifecycle,
   transactions, persistence and recovery.
+- Added per-database private extension records with transaction, WAL, backup
+  and restore support. Bolt queries cannot access these records.
+- Added an extension listener hook that receives the server authentication and
+  database registry contracts, reports readiness and drains on shutdown.
 
 ### Fixed
 

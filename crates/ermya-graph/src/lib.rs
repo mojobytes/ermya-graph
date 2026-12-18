@@ -28,6 +28,7 @@ mod edge;
 mod error;
 mod graph;
 mod node;
+mod private_storage;
 mod property;
 mod secondary_index;
 
@@ -55,6 +56,7 @@ pub use error::{BatchLimitKind, EdgeId, Error, NodeId, Result};
 pub use graph::{FsyncCause, Graph, GraphConfig, QuotaHook, SharedGraph, WalObserver};
 pub use index::PropertyIndex;
 pub use node::Node;
+pub use private_storage::PrivateNamespace;
 pub use property::{Properties, Property};
 pub use schema::{AppendOnlyDecl, ConstraintDecl, IndexDecl, SchemaCatalog};
 pub use secondary_index::{IndexEntity, IndexEntityId, SecondaryIndex};

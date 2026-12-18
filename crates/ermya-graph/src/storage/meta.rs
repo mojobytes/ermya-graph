@@ -183,6 +183,17 @@ impl GraphMeta {
         self.flags &= !1;
     }
 
+    /// Whether this graph has a required private storage sidecar (bit 1).
+    #[must_use]
+    pub const fn has_private_storage(&self) -> bool {
+        self.flags & 2 != 0
+    }
+
+    /// Records that private storage has been durably written.
+    pub const fn set_private_storage(&mut self) {
+        self.flags |= 2;
+    }
+
     /// Serializes this `GraphMeta` into a 4KB page buffer.
     ///
     /// Layout (all little-endian):

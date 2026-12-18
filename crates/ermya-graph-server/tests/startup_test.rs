@@ -11,6 +11,7 @@ mod common;
 mod tests {
     #[allow(unused_imports)]
     use super::common;
+    use std::sync::Arc;
     use std::time::Duration;
 
     // Cycle 11.7 promoted the Bolt-client imports out of the
@@ -181,6 +182,319 @@ mod tests {
             "start_server must return Ok after a clean bind + shutdown, got {:?}",
             joined.as_ref().err()
         );
+    }
+
+    #[tokio::test]
+    async fn extension_listener_reports_address_and_drains_on_shutdown() {
+        use ermya_graph_server::startup::{ExtensionListener, PaidStartupHooks};
+
+        let dir = tempfile::tempdir().unwrap();
+        let config = ServerConfig {
+            bind_addr: "127.0.0.1:0".to_owned(),
+            data_dir: Some(dir.path().to_path_buf()),
+            no_auth: true,
+            ..Default::default()
+        };
+        let (shutdown_tx, shutdown_rx) = tokio::sync::watch::channel(false);
+        let (ready_tx, ready_rx) = tokio::sync::oneshot::channel();
+        let hooks = PaidStartupHooks {
+            extension_listener: Some(Arc::new(|auth, registry, mut shutdown| {
+                Box::pin(async move {
+                    // The hook receives the same auth and database contracts
+                    // that the Bolt listener uses.
+                    let _ = auth.authenticate("visitor", "anything").await;
+                    assert!(
+                        registry
+                            .acquire(ermya_graph_server::registry::COMMUNITY_DATABASE, "visitor")
+                            .await
+                            .is_ok()
+                    );
+                    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await?;
+                    let addr = listener.local_addr()?;
+                    let task = tokio::spawn(async move {
+                        loop {
+                            tokio::select! {
+                                changed = shutdown.changed() => {
+                                    changed.map_err(|error| std::io::Error::other(error.to_string()))?;
+                                    if *shutdown.borrow() { break; }
+                                }
+                                accepted = listener.accept() => {
+                                    let (mut socket, _) = accepted?;
+                                    let mut request = [0; 128];
+                                    let _ = socket.read(&mut request).await?;
+                                    socket.write_all(b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nOK").await?;
+                                }
+                            }
+                        }
+                        Ok(())
+                    });
+                    Ok(ExtensionListener { addr, task })
+                })
+            })),
+            ..Default::default()
+        };
+        let server = tokio::spawn(ermya_graph_server::start_server_with_registry(
+            config,
+            shutdown_rx,
+            Some(ready_tx),
+            ermya_graph_server::single_database_factory(),
+            hooks,
+        ));
+        let Ok(ready) = tokio::time::timeout(Duration::from_secs(5), ready_rx)
+            .await
+            .unwrap()
+        else {
+            panic!("startup failed: {:?}", server.await.unwrap().err());
+        };
+        let addr = ready.extension_addr.expect("extension listener address");
+        let mut client = tokio::net::TcpStream::connect(addr).await.unwrap();
+        client
+            .write_all(b"GET / HTTP/1.1\r\nHost: local\r\n\r\n")
+            .await
+            .unwrap();
+        let mut response = [0; 128];
+        let count = client.read(&mut response).await.unwrap();
+        assert!(response[..count].starts_with(b"HTTP/1.1 200 OK"));
+        shutdown_tx.send(true).unwrap();
+        let handle = tokio::time::timeout(Duration::from_secs(5), server)
+            .await
+            .unwrap()
+            .unwrap()
+            .unwrap();
+        assert_eq!(handle.extension_addr, Some(addr));
+    }
+
+    #[tokio::test]
+    async fn extension_listener_bind_failure_aborts_startup() {
+        use ermya_graph_server::startup::PaidStartupHooks;
+
+        let dir = tempfile::tempdir().unwrap();
+        let occupied = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let occupied_addr = occupied.local_addr().unwrap();
+        let config = ServerConfig {
+            bind_addr: "127.0.0.1:0".to_owned(),
+            data_dir: Some(dir.path().to_path_buf()),
+            no_auth: true,
+            ..Default::default()
+        };
+        let (_shutdown_tx, shutdown_rx) = tokio::sync::watch::channel(false);
+        let hooks = PaidStartupHooks {
+            extension_listener: Some(Arc::new(move |_, _, _| {
+                Box::pin(async move {
+                    tokio::net::TcpListener::bind(occupied_addr).await?;
+                    unreachable!("occupied port must fail to bind")
+                })
+            })),
+            ..Default::default()
+        };
+        let result = ermya_graph_server::start_server_with_registry(
+            config,
+            shutdown_rx,
+            None,
+            ermya_graph_server::single_database_factory(),
+            hooks,
+        )
+        .await;
+        assert!(matches!(
+            result,
+            Err(ermya_graph_server::error::ServerError::Io(error))
+                if error.kind() == std::io::ErrorKind::AddrInUse
+        ));
+    }
+
+    #[tokio::test]
+    async fn extension_task_failure_stops_server_and_releases_port() {
+        use ermya_graph_server::startup::{ExtensionListener, PaidStartupHooks};
+
+        let dir = tempfile::tempdir().unwrap();
+        let config = ServerConfig {
+            bind_addr: "127.0.0.1:0".to_owned(),
+            data_dir: Some(dir.path().to_path_buf()),
+            no_auth: true,
+            ..Default::default()
+        };
+        let (_shutdown_tx, shutdown_rx) = tokio::sync::watch::channel(false);
+        let (ready_tx, ready_rx) = tokio::sync::oneshot::channel();
+        let hooks = PaidStartupHooks {
+            extension_listener: Some(Arc::new(|_, _, _| {
+                Box::pin(async move {
+                    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await?;
+                    let addr = listener.local_addr()?;
+                    let task = tokio::spawn(async move {
+                        Err(ermya_graph_server::error::ServerError::Io(
+                            std::io::Error::other("extension failed after bind"),
+                        ))
+                    });
+                    Ok(ExtensionListener { addr, task })
+                })
+            })),
+            ..Default::default()
+        };
+        let server = tokio::spawn(ermya_graph_server::start_server_with_registry(
+            config,
+            shutdown_rx,
+            Some(ready_tx),
+            ermya_graph_server::single_database_factory(),
+            hooks,
+        ));
+        let ready = tokio::time::timeout(Duration::from_secs(5), ready_rx)
+            .await
+            .unwrap()
+            .unwrap();
+        let result = tokio::time::timeout(Duration::from_secs(5), server)
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(
+            matches!(result, Err(ermya_graph_server::error::ServerError::Io(error)) if error.to_string().contains("extension failed after bind"))
+        );
+        tokio::net::TcpListener::bind(ready.bolt_addr)
+            .await
+            .unwrap();
+    }
+
+    #[tokio::test]
+    async fn shutdown_requested_before_bind_stops_both_listeners() {
+        use ermya_graph_server::startup::PaidStartupHooks;
+
+        let dir = tempfile::tempdir().unwrap();
+        let config = ServerConfig {
+            bind_addr: "127.0.0.1:0".to_owned(),
+            data_dir: Some(dir.path().to_path_buf()),
+            no_auth: true,
+            ..Default::default()
+        };
+        let (_shutdown_tx, shutdown_rx) = tokio::sync::watch::channel(true);
+        let (ready_tx, ready_rx) = tokio::sync::oneshot::channel();
+        let hooks = PaidStartupHooks {
+            extension_listener: Some(Arc::new(|_, _, _| {
+                panic!("hook must not bind after shutdown")
+            })),
+            ..Default::default()
+        };
+        let server = tokio::spawn(ermya_graph_server::start_server_with_registry(
+            config,
+            shutdown_rx,
+            Some(ready_tx),
+            ermya_graph_server::single_database_factory(),
+            hooks,
+        ));
+        let result = tokio::time::timeout(Duration::from_secs(5), server)
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(
+            matches!(result, Err(ermya_graph_server::error::ServerError::Io(error)) if error.kind() == std::io::ErrorKind::Interrupted)
+        );
+        assert!(ready_rx.await.is_err());
+    }
+
+    #[tokio::test]
+    async fn shutdown_during_extension_bind_cancels_pending_bind() {
+        use ermya_graph_server::startup::{ExtensionListener, PaidStartupHooks};
+
+        let dir = tempfile::tempdir().unwrap();
+        let config = ServerConfig {
+            bind_addr: "127.0.0.1:0".to_owned(),
+            data_dir: Some(dir.path().to_path_buf()),
+            no_auth: true,
+            ..Default::default()
+        };
+        let (shutdown_tx, shutdown_rx) = tokio::sync::watch::channel(false);
+        let (entered_tx, entered_rx) = tokio::sync::oneshot::channel();
+        let entered = Arc::new(std::sync::Mutex::new(Some(entered_tx)));
+        let hooks = PaidStartupHooks {
+            extension_listener: Some(Arc::new(move |_, _, mut shutdown| {
+                let entered = entered.lock().unwrap().take().unwrap();
+                Box::pin(async move {
+                    entered.send(()).unwrap();
+                    shutdown
+                        .changed()
+                        .await
+                        .map_err(|error| std::io::Error::other(error.to_string()))?;
+                    Err::<ExtensionListener, _>(ermya_graph_server::error::ServerError::Io(
+                        std::io::Error::new(
+                            std::io::ErrorKind::Interrupted,
+                            "extension bind cancelled",
+                        ),
+                    ))
+                })
+            })),
+            ..Default::default()
+        };
+        let server = tokio::spawn(ermya_graph_server::start_server_with_registry(
+            config,
+            shutdown_rx,
+            None,
+            ermya_graph_server::single_database_factory(),
+            hooks,
+        ));
+        tokio::time::timeout(Duration::from_secs(5), entered_rx)
+            .await
+            .unwrap()
+            .unwrap();
+        shutdown_tx.send(true).unwrap();
+        let result = tokio::time::timeout(Duration::from_secs(5), server)
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(
+            matches!(result, Err(ermya_graph_server::error::ServerError::Io(error)) if error.to_string().contains("extension bind cancelled"))
+        );
+    }
+
+    #[tokio::test]
+    async fn extension_listener_shutdown_is_bounded() {
+        use ermya_graph_server::startup::{ExtensionListener, PaidStartupHooks};
+
+        let dir = tempfile::tempdir().unwrap();
+        let config = ServerConfig {
+            bind_addr: "127.0.0.1:0".to_owned(),
+            data_dir: Some(dir.path().to_path_buf()),
+            no_auth: true,
+            shutdown_timeout_seconds: 1,
+            ..Default::default()
+        };
+        let (shutdown_tx, shutdown_rx) = tokio::sync::watch::channel(false);
+        let (ready_tx, ready_rx) = tokio::sync::oneshot::channel();
+        let hooks = PaidStartupHooks {
+            extension_listener: Some(Arc::new(|_, _, _| {
+                Box::pin(async move {
+                    let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await?;
+                    let addr = listener.local_addr()?;
+                    let task = tokio::spawn(async move {
+                        let _ = listener.accept().await;
+                        Ok(())
+                    });
+                    Ok(ExtensionListener { addr, task })
+                })
+            })),
+            ..Default::default()
+        };
+        let server = tokio::spawn(ermya_graph_server::start_server_with_registry(
+            config,
+            shutdown_rx,
+            Some(ready_tx),
+            ermya_graph_server::single_database_factory(),
+            hooks,
+        ));
+        let addr = tokio::time::timeout(Duration::from_secs(5), ready_rx)
+            .await
+            .unwrap()
+            .unwrap()
+            .extension_addr
+            .unwrap();
+        shutdown_tx.send(true).unwrap();
+        let result = tokio::time::timeout(Duration::from_secs(4), server)
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(matches!(
+            result,
+            Err(ermya_graph_server::error::ServerError::Io(error))
+                if error.kind() == std::io::ErrorKind::TimedOut
+        ));
+        tokio::net::TcpListener::bind(addr).await.unwrap();
     }
 
     // ── Cycle 6.2: start_server with password rejects bad auth ──────────────
@@ -618,9 +932,10 @@ mod tests {
 
         // Connecting must succeed on the first try — no retry loop. If the
         // oneshot fired but the listener is not really up, this catches it.
-        let _stream = tokio::net::TcpStream::connect(addr)
+        let stream = tokio::net::TcpStream::connect(addr)
             .await
             .expect("server must accept connections immediately after ready");
+        drop(stream);
 
         let _ = shutdown_tx.send(true);
         let server_handle = tokio::time::timeout(Duration::from_secs(5), server_task)

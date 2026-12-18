@@ -50,6 +50,9 @@ impl Default for MemoryBackend {
 }
 
 impl StorageBackend for MemoryBackend {
+    fn private_storage_supported(&self) -> bool {
+        true
+    }
     fn read_page(&self, file: DataFile, page_id: PageId) -> Result<PageBuf> {
         self.pages
             .get(&(file, page_id))

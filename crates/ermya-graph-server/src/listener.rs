@@ -121,6 +121,9 @@ impl ErmyaListener {
         let mut tasks = JoinSet::new();
 
         loop {
+            if *shutdown.borrow() {
+                break;
+            }
             let accepted = tokio::select! {
                 biased;
 

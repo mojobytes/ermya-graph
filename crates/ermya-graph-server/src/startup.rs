@@ -17,8 +17,10 @@
 //!    in-memory when no `data_dir`). Kept strictly separate from the
 //!    system graph so user queries can never observe or mutate auth data.
 
+use std::future::Future;
 use std::net::SocketAddr;
 use std::path::{Path, PathBuf};
+use std::pin::Pin;
 use std::sync::{Arc, RwLock};
 use std::time::Duration;
 
@@ -57,6 +59,8 @@ pub struct ServerReady {
     /// Resolved address of the Prometheus metrics endpoint when
     /// [`ServerConfig::metrics_addr`] was set, otherwise `None`.
     pub metrics_addr: Option<SocketAddr>,
+    /// Resolved address of an extension listener, when configured.
+    pub extension_addr: Option<SocketAddr>,
 }
 
 /// Builds the database manager this server runs on.
@@ -144,7 +148,28 @@ pub struct PaidStartupHooks {
     /// Repone las bases que se quedaron a medio restaurar. Sólo la edición que
     /// sabe restaurar puede haber dejado esos restos.
     pub reconcile_restore_artifacts: Option<ReconcileRestoreHook>,
+    /// Starts an extension listener after authentication and registry exist.
+    pub extension_listener: Option<ExtensionListenerHook>,
 }
+
+/// Bound listener owned by an extension. Its task observes shared shutdown
+/// and drains active requests before returning.
+pub struct ExtensionListener {
+    pub addr: SocketAddr,
+    pub task: tokio::task::JoinHandle<Result<()>>,
+}
+
+/// Binds before startup reports readiness and receives the established
+/// authentication and database access contracts.
+pub type ExtensionListenerHook = Arc<
+    dyn Fn(
+            Arc<dyn AuthProvider>,
+            Arc<dyn GraphRegistry>,
+            watch::Receiver<bool>,
+        ) -> Pin<Box<dyn Future<Output = Result<ExtensionListener>> + Send>>
+        + Send
+        + Sync,
+>;
 
 /// Lanza el vigía de las medidas por base.
 ///
@@ -175,6 +200,7 @@ impl std::fmt::Debug for PaidStartupHooks {
             .field("metrics", &self.spawn_per_database_metrics.is_some())
             .field("admin", &self.admin_builder.is_some())
             .field("reconcile", &self.reconcile_restore_artifacts.is_some())
+            .field("extension_listener", &self.extension_listener.is_some())
             .finish()
     }
 }
@@ -195,6 +221,8 @@ impl std::fmt::Debug for PaidStartupHooks {
 #[must_use = "dropping ServerHandle releases the registry Arc and terminates the sweeper"]
 pub struct ServerHandle {
     pub addr: SocketAddr,
+    /// Resolved address of an extension listener, when configured.
+    pub extension_addr: Option<SocketAddr>,
     /// The database manager, through the abstract seam. Present in every
     /// edition — this is what a generic caller should reach for.
     pub registry: Arc<dyn GraphRegistry>,
@@ -214,6 +242,188 @@ pub struct ServerHandle {
     pub metrics_addr: Option<SocketAddr>,
 }
 
+async fn bind_extension_listener(
+    paid: &PaidStartupHooks,
+    runtime: &ServerRuntime,
+    shutdown: watch::Receiver<bool>,
+) -> Result<Option<ExtensionListener>> {
+    match &paid.extension_listener {
+        Some(start) => {
+            if *shutdown.borrow() {
+                return Err(ServerError::Io(std::io::Error::new(
+                    std::io::ErrorKind::Interrupted,
+                    "shutdown requested before extension listener bind",
+                )));
+            }
+            start(
+                Arc::clone(&runtime.auth),
+                Arc::clone(&runtime.registry),
+                shutdown,
+            )
+            .await
+            .map(Some)
+        }
+        None => Ok(None),
+    }
+}
+
+async fn drain_extension_listener(
+    listener: Option<ExtensionListener>,
+    config: &ServerConfig,
+) -> Result<()> {
+    if let Some(mut listener) = listener {
+        let timeout = Duration::from_secs(config.shutdown_timeout_seconds);
+        match tokio::time::timeout(timeout, &mut listener.task).await {
+            Ok(Ok(result)) => result?,
+            Ok(Err(error)) => {
+                return Err(ServerError::Io(std::io::Error::other(format!(
+                    "extension listener task failed: {error}"
+                ))));
+            }
+            Err(_) => {
+                listener.task.abort();
+                return Err(ServerError::Io(std::io::Error::new(
+                    std::io::ErrorKind::TimedOut,
+                    "extension listener shutdown timed out",
+                )));
+            }
+        }
+    }
+    Ok(())
+}
+
+/// One shutdown signal for Bolt, extension and runtime workers. A failed
+/// listener can request the same bounded drain as an operator shutdown.
+struct ShutdownRelay {
+    tx: watch::Sender<bool>,
+    forwarding_task: tokio::task::JoinHandle<()>,
+}
+
+impl ShutdownRelay {
+    fn new(mut upstream: watch::Receiver<bool>) -> Self {
+        let (tx, _) = watch::channel(*upstream.borrow());
+        let forward = tx.clone();
+        let forwarding_task = tokio::spawn(async move {
+            loop {
+                if upstream.changed().await.is_err() || *upstream.borrow() {
+                    forward.send_replace(true);
+                    break;
+                }
+            }
+        });
+        Self {
+            tx,
+            forwarding_task,
+        }
+    }
+
+    fn subscribe(&self) -> watch::Receiver<bool> {
+        self.tx.subscribe()
+    }
+
+    fn signal(&self) {
+        self.tx.send_replace(true);
+    }
+
+    fn is_signaled(&self) -> bool {
+        *self.tx.borrow()
+    }
+}
+
+impl Drop for ShutdownRelay {
+    fn drop(&mut self) {
+        self.signal();
+        self.forwarding_task.abort();
+    }
+}
+
+/// Observe a listener that dies while Bolt is still serving, and preserve the
+/// normal Bolt drain when the extension finishes after shutdown was requested.
+async fn serve_with_extension<F>(
+    serve: F,
+    extension: &mut Option<ExtensionListener>,
+    relay: &ShutdownRelay,
+    drain_timeout: Duration,
+) -> Result<()>
+where
+    F: Future<Output = Result<()>>,
+{
+    enum Outcome {
+        Bolt(Result<()>),
+        Extension(std::result::Result<Result<()>, tokio::task::JoinError>),
+    }
+    let Some(listener) = extension.as_mut() else {
+        let result = serve.await;
+        if result.is_err() {
+            relay.signal();
+        }
+        return result;
+    };
+    tokio::pin!(serve);
+    let outcome = tokio::select! {
+        biased;
+        result = &mut serve => Outcome::Bolt(result),
+        result = &mut listener.task => Outcome::Extension(result),
+    };
+    match outcome {
+        Outcome::Bolt(result) => {
+            if result.is_err() {
+                relay.signal();
+            }
+            result
+        }
+        Outcome::Extension(result) => {
+            extension.take();
+            let shutdown_requested = relay.is_signaled();
+            relay.signal();
+            let extension_result = match result {
+                Ok(Ok(())) if shutdown_requested => Ok(()),
+                Ok(Ok(())) => Err(ServerError::Io(std::io::Error::other(
+                    "extension listener stopped before shutdown",
+                ))),
+                Ok(Err(error)) => Err(error),
+                Err(error) => Err(ServerError::Io(std::io::Error::other(format!(
+                    "extension listener task failed: {error}"
+                )))),
+            };
+            let bolt_result = tokio::time::timeout(drain_timeout, &mut serve)
+                .await
+                .map_err(|_| {
+                    ServerError::Io(std::io::Error::new(
+                        std::io::ErrorKind::TimedOut,
+                        "Bolt listener shutdown timed out after extension stopped",
+                    ))
+                })?;
+            extension_result?;
+            bolt_result
+        }
+    }
+}
+
+async fn finish_server_listeners(
+    serve_result: Result<()>,
+    extension: Option<ExtensionListener>,
+    registry: &Arc<dyn GraphRegistry>,
+    config: &ServerConfig,
+) -> Result<()> {
+    let extension_result = drain_extension_listener(extension, config).await;
+    let registry_result = registry
+        .close_all_checked(Duration::from_secs(config.shutdown_timeout_seconds))
+        .await
+        .map_err(ServerError::Registry);
+    serve_result?;
+    extension_result?;
+    registry_result
+}
+
+fn startup_rate_limiter(config: &ServerConfig) -> Arc<crate::rate_limiter::RateLimiter> {
+    crate::rate_limiter::RateLimiter::new(
+        config.rate_limit_ip_cap,
+        config.auth_max_failures_per_minute,
+        config.max_connections_per_ip,
+    )
+}
+
 impl std::fmt::Debug for ServerHandle {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         // Neither manager is `Debug` — their internal locks make a derived
@@ -224,6 +434,7 @@ impl std::fmt::Debug for ServerHandle {
         // in a diagnostic dump.
         f.debug_struct("ServerHandle")
             .field("addr", &self.addr)
+            .field("extension_addr", &self.extension_addr)
             .field("metrics_addr", &self.metrics_addr)
             .field("registry_strong_count", &Arc::strong_count(&self.registry))
             .field("multi_tenant", &self.multi_tenant.is_some())
@@ -331,6 +542,7 @@ pub async fn start_server_with_registry(
 }
 
 #[cfg(feature = "plain-tcp")]
+#[allow(clippy::too_many_lines)] // Startup keeps the plain/TLS branches and shared shutdown in one sequence.
 async fn start_server_inner(
     config: ServerConfig,
     shutdown: watch::Receiver<bool>,
@@ -338,6 +550,8 @@ async fn start_server_inner(
     factory: RegistryFactory,
     paid: PaidStartupHooks,
 ) -> Result<ServerHandle> {
+    let relay = ShutdownRelay::new(shutdown);
+    let shutdown = relay.subscribe();
     let runtime = build_runtime(&config, shutdown.clone(), factory, &paid).await?;
     let registry = Arc::clone(&runtime.registry);
 
@@ -366,16 +580,25 @@ async fn start_server_inner(
         .as_ref()
         .and_then(|build| build(runtime.multi_tenant.as_ref()));
 
+    let tls_config = if config.tls_cert.is_some() && config.tls_key.is_some() {
+        Some(build_tls(&config)?)
+    } else {
+        None
+    };
     let listener = ErmyaListener::bind(&config.bind_addr).await?;
     let addr = listener.local_addr()?;
+    let mut extension_listener = bind_extension_listener(&paid, &runtime, shutdown.clone()).await?;
+    let extension_addr = extension_listener.as_ref().map(|listener| listener.addr);
     if let Some(tx) = ready_tx {
         // Receiver gone is not a bind failure — the operator simply lost
         // interest in the resolved address. Drop the error.
         let _ = tx.send(ServerReady {
             bolt_addr: addr,
             metrics_addr,
+            extension_addr,
         });
     }
+
     let idle = Duration::from_secs(config.idle_timeout_secs);
     let max = config.max_connections;
     let slow_threshold_ms = config.slow_query_threshold_ms;
@@ -387,16 +610,11 @@ async fn start_server_inner(
     let server_agent = config.server_agent.clone();
     // v0.6.0 Fase 2 Task 5 — build the process-global rate limiter and
     // clone its Arc into every spawned handler via serve_plain/serve_tls.
-    let rate_limiter = crate::rate_limiter::RateLimiter::new(
-        config.rate_limit_ip_cap,
-        config.auth_max_failures_per_minute,
-        config.max_connections_per_ip,
-    );
+    let rate_limiter = startup_rate_limiter(&config);
 
-    if config.tls_cert.is_some() && config.tls_key.is_some() {
-        let tls_config = build_tls(&config)?;
-        listener
-            .serve_tls(
+    let serve_result = if let Some(tls_config) = tls_config {
+        serve_with_extension(
+            listener.serve_tls(
                 runtime.auth,
                 runtime.auth_store,
                 runtime.audit,
@@ -405,7 +623,7 @@ async fn start_server_inner(
                 paid_admin.clone(),
                 tls_config,
                 Arc::clone(&rate_limiter),
-                shutdown,
+                shutdown.clone(),
                 max,
                 idle,
                 slow_threshold_ms,
@@ -415,11 +633,15 @@ async fn start_server_inner(
                 max_bytes_per_second,
                 query_timeout_ms,
                 server_agent.clone(),
-            )
-            .await?;
+            ),
+            &mut extension_listener,
+            &relay,
+            Duration::from_secs(config.shutdown_timeout_seconds),
+        )
+        .await
     } else {
-        listener
-            .serve_plain(
+        serve_with_extension(
+            listener.serve_plain(
                 runtime.auth,
                 runtime.auth_store,
                 runtime.audit,
@@ -427,7 +649,7 @@ async fn start_server_inner(
                 runtime.multi_tenant.clone(),
                 paid_admin.clone(),
                 Arc::clone(&rate_limiter),
-                shutdown,
+                shutdown.clone(),
                 max,
                 idle,
                 slow_threshold_ms,
@@ -437,26 +659,21 @@ async fn start_server_inner(
                 max_bytes_per_second,
                 query_timeout_ms,
                 server_agent.clone(),
-            )
-            .await?;
-    }
-
-    // Drain live database entries before releasing the system-graph
-    // flock. `close_all` waits up to `shutdown_timeout_seconds` for
-    // active sessions to finish, then evicts every remaining entry —
-    // any `Arc<DatabaseEntry>` clones held by in-flight handles keep
-    // the underlying `Graph` alive until they drop, so no data is lost.
-    // The Community manager has no sessions to drain but still
-    // consolidates its journal here.
-    registry
-        .close_all_checked(Duration::from_secs(config.shutdown_timeout_seconds))
+            ),
+            &mut extension_listener,
+            &relay,
+            Duration::from_secs(config.shutdown_timeout_seconds),
+        )
         .await
-        .map_err(ServerError::Registry)?;
+    };
+
+    finish_server_listeners(serve_result, extension_listener, &registry, &config).await?;
 
     // Keep the system-graph flock alive until the accept loop exits.
     drop(runtime.system_lock);
     Ok(ServerHandle {
         addr,
+        extension_addr,
         registry,
         multi_tenant: runtime.multi_tenant,
         metrics_addr,
@@ -479,6 +696,9 @@ async fn start_server_inner(
         )));
     }
 
+    let relay = ShutdownRelay::new(shutdown);
+    let shutdown = relay.subscribe();
+
     let runtime = build_runtime(&config, shutdown.clone(), factory, &paid).await?;
     let registry = Arc::clone(&runtime.registry);
 
@@ -500,12 +720,16 @@ async fn start_server_inner(
         .as_ref()
         .and_then(|build| build(runtime.multi_tenant.as_ref()));
 
+    let tls_config = build_tls(&config)?;
     let listener = ErmyaListener::bind(&config.bind_addr).await?;
     let addr = listener.local_addr()?;
+    let mut extension_listener = bind_extension_listener(&paid, &runtime, shutdown.clone()).await?;
+    let extension_addr = extension_listener.as_ref().map(|listener| listener.addr);
     if let Some(tx) = ready_tx {
         let _ = tx.send(ServerReady {
             bolt_addr: addr,
             metrics_addr,
+            extension_addr,
         });
     }
     let idle = Duration::from_secs(config.idle_timeout_secs);
@@ -518,15 +742,10 @@ async fn start_server_inner(
     let query_timeout_ms = config.query_timeout_ms;
     let server_agent = config.server_agent.clone();
     // v0.6.0 Fase 2 Task 5 — process-global rate limiter (TLS-only path).
-    let rate_limiter = crate::rate_limiter::RateLimiter::new(
-        config.rate_limit_ip_cap,
-        config.auth_max_failures_per_minute,
-        config.max_connections_per_ip,
-    );
+    let rate_limiter = startup_rate_limiter(&config);
 
-    let tls_config = build_tls(&config)?;
-    listener
-        .serve_tls(
+    let serve_result = serve_with_extension(
+        listener.serve_tls(
             runtime.auth,
             runtime.auth_store,
             runtime.audit,
@@ -535,7 +754,7 @@ async fn start_server_inner(
             paid_admin.clone(),
             tls_config,
             Arc::clone(&rate_limiter),
-            shutdown,
+            shutdown.clone(),
             max,
             idle,
             slow_threshold_ms,
@@ -545,19 +764,19 @@ async fn start_server_inner(
             max_bytes_per_second,
             query_timeout_ms,
             server_agent,
-        )
-        .await?;
+        ),
+        &mut extension_listener,
+        &relay,
+        Duration::from_secs(config.shutdown_timeout_seconds),
+    )
+    .await;
 
-    // Drain live database entries before releasing the system-graph
-    // flock — see the matching block in the plain-tcp entry point above.
-    registry
-        .close_all_checked(Duration::from_secs(config.shutdown_timeout_seconds))
-        .await
-        .map_err(ServerError::Registry)?;
+    finish_server_listeners(serve_result, extension_listener, &registry, &config).await?;
 
     drop(runtime.system_lock);
     Ok(ServerHandle {
         addr,
+        extension_addr,
         registry,
         multi_tenant: runtime.multi_tenant,
         metrics_addr,
@@ -1007,4 +1226,59 @@ fn build_tls(config: &ServerConfig) -> Result<Arc<tokio_rustls::rustls::ServerCo
         })?;
 
     Ok(Arc::new(tls))
+}
+
+#[cfg(test)]
+mod extension_lifecycle_tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn extension_failure_waits_for_bolt_drain() {
+        let (_operator, shutdown) = watch::channel(false);
+        let relay = ShutdownRelay::new(shutdown);
+        let mut bolt_shutdown = relay.subscribe();
+        let (drained_tx, drained_rx) = oneshot::channel();
+        let bolt = async move {
+            bolt_shutdown.changed().await.unwrap();
+            tokio::time::sleep(Duration::from_millis(20)).await;
+            drained_tx.send(()).unwrap();
+            Ok(())
+        };
+        let task =
+            tokio::spawn(async { Err(ServerError::Io(std::io::Error::other("extension failed"))) });
+        let mut extension = Some(ExtensionListener {
+            addr: "127.0.0.1:0".parse().unwrap(),
+            task,
+        });
+        let result =
+            serve_with_extension(bolt, &mut extension, &relay, Duration::from_secs(1)).await;
+        assert!(result.is_err());
+        drained_rx.await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn relay_delivers_shutdown_requested_before_listener_starts() {
+        for already_closed in [false, true] {
+            let (operator, shutdown) = watch::channel(false);
+            let relay = ShutdownRelay::new(shutdown);
+            let mut bolt_shutdown = relay.subscribe();
+            if already_closed {
+                drop(operator);
+            } else {
+                operator.send(true).unwrap();
+            }
+            let bolt = async move {
+                bolt_shutdown.changed().await.unwrap();
+                assert!(*bolt_shutdown.borrow());
+                Ok(())
+            };
+            let result = tokio::time::timeout(
+                Duration::from_secs(1),
+                serve_with_extension(bolt, &mut None, &relay, Duration::from_secs(1)),
+            )
+            .await
+            .unwrap();
+            result.unwrap();
+        }
+    }
 }

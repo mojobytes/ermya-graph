@@ -184,6 +184,7 @@ pub type WalObserver = Box<dyn Fn(FsyncCause, std::time::Duration) + Send + Sync
 pub struct Graph {
     storage: Box<dyn StorageBackend>,
     secondary_indexes: crate::secondary_index::SecondaryIndexes,
+    private_store: crate::private_storage::PrivateStore,
     adj_cache: AdjCache,
     /// Caches each node/direction's adjacency chain tail so the write path can
     /// append edges without re-walking the chain (issue #33). A miss falls back
@@ -322,6 +323,81 @@ impl Default for Graph {
 }
 
 impl Graph {
+    /// Registers a trusted extension's private namespace for this graph.
+    /// The returned capability must be registered again after reopen.
+    /// Protocol clients cannot obtain this capability through `GraphAccess`.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error for an invalid or duplicate namespace name.
+    pub fn register_private_namespace(&mut self, name: &str) -> Result<crate::PrivateNamespace> {
+        if !self.storage.private_storage_supported() {
+            return Err(Error::PrivateStorage(
+                "private storage requires WAL for persistent graphs".into(),
+            ));
+        }
+        self.private_store.register(name)
+    }
+
+    /// Reads the latest committed private record.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error for a foreign capability or invalid key.
+    pub fn private_get(
+        &self,
+        owner: &crate::PrivateNamespace,
+        key: &[u8],
+    ) -> Result<Option<Vec<u8>>> {
+        self.private_store.get(owner, key)
+    }
+
+    /// Reads a private record from a transaction's snapshot and own writes.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error for an inactive transaction, foreign capability, or invalid key.
+    pub fn private_get_in_txn(
+        &self,
+        txn_id: u64,
+        owner: &crate::PrivateNamespace,
+        key: &[u8],
+    ) -> Result<Option<Vec<u8>>> {
+        self.private_store
+            .get_in_txn(txn_id, self.txn_start_ts(txn_id)?, owner, key)
+    }
+
+    /// Stages a private record in the same transaction as public graph writes.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error for an inactive transaction, foreign capability, or invalid key/value.
+    pub fn private_put_in_txn(
+        &mut self,
+        txn_id: u64,
+        owner: &crate::PrivateNamespace,
+        key: &[u8],
+        value: &[u8],
+    ) -> Result<()> {
+        self.txn_start_ts(txn_id)?;
+        self.private_store.put(txn_id, owner, key, value)
+    }
+
+    /// Stages deletion of a private record in the same transaction as graph writes.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error for an inactive transaction, foreign capability, or invalid key.
+    pub fn private_delete_in_txn(
+        &mut self,
+        txn_id: u64,
+        owner: &crate::PrivateNamespace,
+        key: &[u8],
+    ) -> Result<()> {
+        self.txn_start_ts(txn_id)?;
+        self.private_store.delete(txn_id, owner, key)
+    }
+
     /// Registers an external index for this database, rebuilding it from the
     /// currently visible entities before any lookup can use it. A failed
     /// rebuild drops the supplied instance and leaves the index unregistered.
@@ -458,6 +534,7 @@ impl Graph {
         Self {
             storage: Box::new(MemoryBackend::new()),
             secondary_indexes: crate::secondary_index::SecondaryIndexes::default(),
+            private_store: crate::private_storage::PrivateStore::default(),
             adj_cache: AdjCache::new(DEFAULT_ADJ_CACHE_CAPACITY),
             adj_tail_cache: crate::adj_tail_cache::AdjTailCache::new(DEFAULT_ADJ_CACHE_CAPACITY),
             open_slab: [None; 2],
@@ -527,13 +604,15 @@ impl Graph {
     /// Returns an error if the directory doesn't exist (and `create_if_missing`
     /// is false), or if the stored data is corrupt.
     pub fn open(path: impl AsRef<Path>, config: &GraphConfig) -> Result<Self> {
-        let backend = FileBackend::open(path, config)?;
+        let mut backend = FileBackend::open(path, config)?;
+        let private_store = backend.take_private_store();
         let strings_write_offset = backend.meta().strings_write_offset;
         let string_heap = StringHeap::with_offset(strings_write_offset);
 
         let mut graph = Self {
             storage: Box::new(backend),
             secondary_indexes: crate::secondary_index::SecondaryIndexes::default(),
+            private_store,
             adj_cache: AdjCache::new(config.adj_cache_capacity),
             adj_tail_cache: crate::adj_tail_cache::AdjTailCache::new(config.adj_cache_capacity),
             open_slab: [None; 2],
@@ -1024,6 +1103,9 @@ impl Graph {
 
         self.validate_write_conflicts(txn_id, &committed)?;
         self.validate_unique_commit(&committed)?;
+        let private_writes = self
+            .private_store
+            .writes(txn_id, self.txn_start_ts(txn_id)?)?;
 
         // Capture the value currently exposed to auto-commit readers, not the
         // transaction's original snapshot. Another writer may have committed
@@ -1044,12 +1126,24 @@ impl Graph {
             self.wal_log_committed_delta(*key, delta.new_state(), txn_id)?;
         }
         if self.storage.wal_enabled() {
+            for ((namespace, key), value) in private_writes {
+                self.storage.wal_append(WalRecord::PrivateWrite {
+                    lsn: 0,
+                    namespace,
+                    key,
+                    value,
+                    txn_id,
+                })?;
+            }
+        }
+        if self.storage.wal_enabled() {
             self.storage
                 .wal_append(crate::wal::record::WalRecord::Commit { lsn: 0, txn_id })?;
         }
         self.wal_sync(FsyncCause::Individual)?;
 
         // Phase 2: the WAL is durable — now make the deltas visible.
+        self.private_store.commit(txn_id, commit_ts);
         let table = self.delta_table.as_ref().ok_or(Error::MvccNotEnabled)?;
         for (key, _) in &committed {
             table.stamp_commit_for_txn(*key, txn_id, commit_ts);
@@ -1077,6 +1171,10 @@ impl Graph {
             .as_ref()
             .ok_or(Error::MvccNotEnabled)?
             .end(txn_id);
+        self.private_store.gc(self
+            .txn_registry
+            .as_ref()
+            .and_then(crate::mvcc::TxnRegistry::oldest_active_start_ts));
         Ok(())
     }
 
@@ -1101,6 +1199,7 @@ impl Graph {
         if !self.txn_is_active(txn_id) {
             return Err(Error::TxnNotActive(txn_id));
         }
+        self.private_store.rollback(txn_id);
         // In-memory undo first, and unconditionally: discard deltas + end txn.
         {
             let registry = self.txn_registry.as_ref().ok_or(Error::MvccNotEnabled)?;
@@ -3550,6 +3649,11 @@ impl Graph {
         let schema_bytes = crate::schema::codec::serialize(&self.schema_catalog)?;
         if !schema_bytes.is_empty() {
             self.storage.write_schema_bytes(&schema_bytes)?;
+        }
+
+        if self.private_store.was_used() {
+            self.storage
+                .write_private_bytes(&self.private_store.encode()?)?;
         }
 
         self.storage.flush()?;
@@ -6522,6 +6626,7 @@ mod tests {
                 std::sync::Arc::clone(&sync_flag),
             )),
             secondary_indexes: crate::secondary_index::SecondaryIndexes::default(),
+            private_store: crate::private_storage::PrivateStore::default(),
             adj_cache: AdjCache::new(1024),
             adj_tail_cache: crate::adj_tail_cache::AdjTailCache::new(1024),
             open_slab: [None; 2],
@@ -7507,6 +7612,7 @@ mod tests {
         let mut graph = Graph {
             storage: Box::new(backend),
             secondary_indexes: crate::secondary_index::SecondaryIndexes::default(),
+            private_store: crate::private_storage::PrivateStore::default(),
             adj_cache: AdjCache::new(1024),
             adj_tail_cache: crate::adj_tail_cache::AdjTailCache::new(1024),
             open_slab: [None; 2],
@@ -7633,6 +7739,7 @@ mod tests {
         let graph = Graph {
             storage: Box::new(backend),
             secondary_indexes: crate::secondary_index::SecondaryIndexes::default(),
+            private_store: crate::private_storage::PrivateStore::default(),
             adj_cache: AdjCache::new(1024),
             adj_tail_cache: crate::adj_tail_cache::AdjTailCache::new(1024),
             open_slab: [None; 2],

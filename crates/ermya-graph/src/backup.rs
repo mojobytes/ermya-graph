@@ -578,9 +578,9 @@ const REQUIRED_FILES: &[&str] = &[
     "graph.meta",
 ];
 
-/// Files that may be present (rebuildable indexes / schema) and are copied only
-/// when they exist in the source.
-const OPTIONAL_FILES: &[&str] = &["label_index.bin", "schema.bin"];
+/// Files created only when their features are used. `private.bin` is not
+/// rebuildable: `GraphMeta` requires it once private storage was persisted.
+const OPTIONAL_FILES: &[&str] = &["label_index.bin", "schema.bin", "private.bin"];
 
 /// Atomically copies the on-disk files of a database from `src_db_dir` to
 /// `dest_dir`.
