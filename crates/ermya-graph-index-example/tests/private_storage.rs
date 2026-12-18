@@ -55,8 +55,12 @@ fn private_record_survives_reopen_and_backup_restore() {
         graph.enable_mvcc();
         let owner = graph.register_private_namespace("example.catalog").unwrap();
         let txn = graph.begin_txn().unwrap();
-        graph.add_node_in_txn(txn, "Asset", props! { "name" => "later" }).unwrap();
-        graph.private_put_in_txn(txn, &owner, b"asset-1", b"replaced").unwrap();
+        graph
+            .add_node_in_txn(txn, "Asset", props! { "name" => "later" })
+            .unwrap();
+        graph
+            .private_put_in_txn(txn, &owner, b"asset-1", b"replaced")
+            .unwrap();
         graph.commit_txn(txn).unwrap();
         graph.flush().unwrap();
     }
