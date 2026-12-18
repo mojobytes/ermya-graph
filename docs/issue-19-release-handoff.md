@@ -4,15 +4,15 @@
 
 El usuario pidió implementar la issue #19 con SOLID y TDD, QR tras cada fase,
 validación totalmente verde, commit, push y una nueva release. La API y las
-pruebas están implementadas. La validación local de la fase 6 pasó. No se ha
-subido la rama de entrega, abierto PR, creado tag ni publicado la release.
+pruebas están implementadas. La validación local de la fase 6 pasó. La rama
+`develop_santi` se subió a GitHub; no se ha abierto PR, creado tag ni publicado
+la release. Los tokens de `gh` están caducados y bloquean la gestión de PR y CI.
 El QR de fase 6 está cerrado en `docs/reports/2026-12-18-issue-19-release-qr.md`.
 Quedan pendientes las fases de publicación y cierre.
 
 ## Código y repositorio
 
-- Checkout: `community`, rama `develop_santi`, commit `78df43a` más los cambios
-  locales de la fase 6.
+- Checkout: `community`, rama `develop_santi`, commit de entrega `5e9a23c`.
 - `8f71b20`: API pública de índices secundarios, ciclo transaccional,
   reconstrucción tras WAL, crate de ejemplo y pruebas externas; versión 0.14.0.
 - `fbc47b9`: merge de `github/develop` (`ed94f73`, versión 0.13.4) y adaptación de
@@ -46,9 +46,9 @@ Quedan pendientes las fases de publicación y cierre.
 
 ## Reanudación y cierre
 
-Subir la rama de entrega, integrar por
-PR en `develop` y `main`, crear el tag `v0.14.0` en `main` y comprobar el
-workflow de release y sus artefactos. No repetir el merge.
+Con autenticación GitHub restaurada, abrir PR de `develop_santi` a `develop`,
+integrar después en `main`, crear el tag `v0.14.0` en `main` y comprobar el
+workflow de release y sus artefactos. No repetir el merge local.
 
 ## Limpieza de cierre
 
