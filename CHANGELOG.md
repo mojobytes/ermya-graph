@@ -5,7 +5,7 @@ based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-## [0.14.0] - 2026-12-17
+## [0.14.1] - 2026-12-19
 
 ### Added
 
@@ -75,8 +75,8 @@ based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Added Rust, Python, security-audit and container CI gates.
 - Added reproducible Python wheel builds and tagged GitHub release automation.
 
-[Unreleased]: https://github.com/mojobytes/ermya-graph/compare/v0.14.0...HEAD
-[0.14.0]: https://github.com/mojobytes/ermya-graph/compare/v0.13.4...v0.14.0
+[Unreleased]: https://github.com/mojobytes/ermya-graph/compare/v0.14.1...HEAD
+[0.14.1]: https://github.com/mojobytes/ermya-graph/compare/v0.13.1...v0.14.1
 [0.13.4]: https://github.com/mojobytes/ermya-graph/compare/v0.13.3...v0.13.4
 [0.13.3]: https://github.com/mojobytes/ermya-graph/compare/v0.13.2...v0.13.3
 [0.13.2]: https://github.com/mojobytes/ermya-graph/compare/v0.13.1...v0.13.2
