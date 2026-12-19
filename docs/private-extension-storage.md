@@ -1,4 +1,4 @@
-# Private extension storage (0.14.0)
+# Private extension storage (0.14.1)
 
 Each `Graph` owns a private key/value store. Trusted extension code registers a
 stable namespace with `Graph::register_private_namespace` and retains the

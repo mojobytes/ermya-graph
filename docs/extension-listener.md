@@ -1,4 +1,4 @@
-# Extension listener hook (0.14.0)
+# Extension listener hook (0.14.1)
 
 Hosts can pass `PaidStartupHooks::extension_listener` to
 `start_server_with_registry`. The hook receives the server's `AuthProvider`,
