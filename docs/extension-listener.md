@@ -18,3 +18,11 @@ registry before returning the error.
 The hook supplies access contracts, not an HTTP router or an authorization policy:
 the extension's handler authenticates each request and checks database access
 through the supplied registry.
+
+The external example in
+`crates/ermya-graph-index-example/tests/extension_listener_auth_test.rs`
+starts an HTTP listener with this hook. Its test compares HTTP and Bolt access
+for two users and two databases, and checks shutdown with an active request.
+Run it with `cargo test -p ermya-graph-index-example --test
+extension_listener_auth_test --features plain-tcp`. The example's database
+access policy exists only in the test.

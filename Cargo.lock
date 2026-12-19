@@ -610,8 +610,15 @@ dependencies = [
 name = "ermya-graph-index-example"
 version = "0.1.0"
 dependencies = [
+ "async-trait",
+ "base64",
  "ermya-graph",
+ "ermya-graph-protocol",
+ "ermya-graph-server",
+ "reqwest",
  "tempfile",
+ "tokio",
+ "uuid",
 ]
 
 [[package]]
