@@ -1,0 +1,21 @@
+[package]
+name = "ermya-graph-index-example"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+ermya-graph = { path = "../ermya-graph" }
+
+[features]
+plain-tcp = ["ermya-graph-server/plain-tcp"]
+
+[dev-dependencies]
+tempfile = "3"
+async-trait = { workspace = true }
+base64 = { workspace = true }
+ermya-graph-protocol = { workspace = true }
+ermya-graph-server = { workspace = true }
+reqwest = { version = "0.13", default-features = false }
+tokio = { workspace = true, features = ["rt-multi-thread", "macros", "io-util", "net", "time", "sync"] }
+uuid = { workspace = true }

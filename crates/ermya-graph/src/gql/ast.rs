@@ -1331,7 +1331,17 @@ mod tests {
         assert_eq!(
             std::mem::size_of::<GqlStatement>(),
             360,
-            "GqlStatement size changed — see comment above ast_expr_size_is_pinned_at_baseline",
+            "GqlStatement size changed: Query {}, Mutation {}, MutationClause {}, Merge {}, Match {}, Where {}, Unwind {}, Pipeline {}, Admin {}, Ddl {}; see comment above ast_expr_size_is_pinned_at_baseline",
+            std::mem::size_of::<GqlQuery>(),
+            std::mem::size_of::<MutationStatement>(),
+            std::mem::size_of::<MutationClause>(),
+            std::mem::size_of::<MergeClause>(),
+            std::mem::size_of::<MatchClause>(),
+            std::mem::size_of::<WhereClause>(),
+            std::mem::size_of::<UnwindClause>(),
+            std::mem::size_of::<PipelineQuery>(),
+            std::mem::size_of::<AdminStatement>(),
+            std::mem::size_of::<DdlStatement>(),
         );
     }
 

@@ -107,6 +107,7 @@ impl Default for GraphConfig {
 /// all file handles so that eviction can write dirty pages to the correct file.
 pub struct FileBackend {
     dir: PathBuf,
+    private_store: Option<crate::private_storage::PrivateStore>,
     meta: GraphMeta,
     pool: BufferPool,
     wal: Option<WalWriter>,
@@ -154,10 +155,22 @@ impl FileBackend {
             read_meta(&meta_path)?
         };
 
+        let private_path = dir.join("private.bin");
+        if meta.has_private_storage() && !private_path.exists() {
+            return Err(Error::PrivateStorage(
+                "required private.bin is missing".into(),
+            ));
+        }
+        let mut private_store = if private_path.exists() {
+            crate::private_storage::PrivateStore::decode(&fs::read(&private_path)?)?
+        } else {
+            crate::private_storage::PrivateStore::default()
+        };
+
         // WAL recovery: replay any un-checkpointed records before normal open.
         let wal_path = dir.join("wal.log");
         let needs_truncate = if config.wal_enabled && wal_path.exists() {
-            Self::recover_from_wal(&wal_path, &pool, &mut meta)? > 0
+            Self::recover_from_wal(&wal_path, &pool, &mut meta, &mut private_store, &dir)? > 0
         } else {
             false
         };
@@ -208,12 +221,21 @@ impl FileBackend {
 
         Ok(Self {
             dir,
+            private_store: Some(private_store),
             meta,
             pool,
             wal,
             wal_checkpoint_threshold_bytes: config.wal_checkpoint_threshold_bytes,
             wal_checkpoint_pending: false,
         })
+    }
+
+    /// Moves the recovered private state into its owning `Graph` without a
+    /// second sidecar read or decode.
+    pub(crate) const fn take_private_store(&mut self) -> crate::private_storage::PrivateStore {
+        self.private_store
+            .take()
+            .expect("private store already moved to Graph")
     }
 
     /// The WAL size that triggers an automatic checkpoint on this graph, or
@@ -290,6 +312,7 @@ impl FileBackend {
     fn replay_records(
         pool: &BufferPool,
         meta: &mut GraphMeta,
+        private_store: &mut crate::private_storage::PrivateStore,
         records: Vec<WalRecord>,
         committed: &std::collections::HashSet<u64>,
     ) -> Result<u64> {
@@ -439,6 +462,19 @@ impl FileBackend {
                         replayed += 1;
                     }
                 }
+                WalRecord::PrivateWrite {
+                    namespace,
+                    key,
+                    value,
+                    txn_id,
+                    ..
+                } => {
+                    if !committed.contains(&txn_id) {
+                        continue;
+                    }
+                    private_store.apply_recovered(namespace, key, value)?;
+                    replayed += 1;
+                }
                 WalRecord::Checkpoint { .. }
                 | WalRecord::Begin { .. }
                 | WalRecord::Commit { .. }
@@ -466,6 +502,8 @@ impl FileBackend {
         wal_path: &std::path::Path,
         pool: &BufferPool,
         meta: &mut GraphMeta,
+        private_store: &mut crate::private_storage::PrivateStore,
+        dir: &Path,
     ) -> Result<u64> {
         let result = WalReader::read_all(wal_path)?;
 
@@ -478,12 +516,22 @@ impl FileBackend {
             );
         }
 
-        let replayed = Self::replay_records(pool, meta, result.records, &result.committed_txn_ids)?;
+        let replayed = Self::replay_records(
+            pool,
+            meta,
+            private_store,
+            result.records,
+            &result.committed_txn_ids,
+        )?;
 
         if replayed > 0 {
             // Flush recovered pages to disk.
             for df in crate::storage::backend::ALL_DATA_FILES {
                 pool.flush_file(df)?;
+            }
+            if private_store.was_used() {
+                write_private_snapshot(dir, &private_store.encode()?)?;
+                meta.set_private_storage();
             }
         }
 
@@ -873,6 +921,16 @@ impl StorageBackend for FileBackend {
         Ok(())
     }
 
+    fn write_private_bytes(&mut self, data: &[u8]) -> Result<()> {
+        write_private_snapshot(&self.dir, data)?;
+        self.meta.set_private_storage();
+        Ok(())
+    }
+
+    fn private_storage_supported(&self) -> bool {
+        self.wal.is_some()
+    }
+
     #[cfg(feature = "pool-instrumentation")]
     fn pool_instrumentation(&self) -> (u64, u64, u64) {
         self.pool.instrumentation()
@@ -970,6 +1028,22 @@ impl crate::storage::free_list::FreeListStore for FileBackend {
 }
 
 // ── File helpers ──────────────────────────────────────────────────────
+
+fn write_private_snapshot(dir: &Path, data: &[u8]) -> Result<()> {
+    let temp = dir.join("private.bin.tmp");
+    let final_path = dir.join("private.bin");
+    let mut file = OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(true)
+        .open(&temp)?;
+    file.write_all(data)?;
+    file.sync_all()?;
+    drop(file);
+    fs::rename(temp, final_path)?;
+    File::open(dir)?.sync_all()?;
+    Ok(())
+}
 
 fn open_data_file(dir: &Path, name: &str) -> Result<File> {
     let path = dir.join(name);

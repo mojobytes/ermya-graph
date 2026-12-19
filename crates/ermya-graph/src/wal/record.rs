@@ -20,10 +20,19 @@ const TAG_BEGIN: u8 = 0x09;
 const TAG_COMMIT: u8 = 0x0A;
 const TAG_ROLLBACK: u8 = 0x0B;
 const TAG_FREE_LIST_STATE: u8 = 0x0C;
+const TAG_PRIVATE_WRITE: u8 = 0x0D;
 
 /// A WAL record representing a single atomic operation.
 #[derive(Debug, Clone)]
 pub enum WalRecord {
+    /// Transactional private extension record. `None` deletes the key.
+    PrivateWrite {
+        lsn: u64,
+        namespace: String,
+        key: Vec<u8>,
+        value: Option<Vec<u8>>,
+        txn_id: u64,
+    },
     /// Write a node slot to a specific page and slot index.
     ///
     /// `txn_id` is `Some` when the write belongs to an explicit MVCC
@@ -127,7 +136,8 @@ impl WalRecord {
             | Self::Begin { lsn, .. }
             | Self::Commit { lsn, .. }
             | Self::Rollback { lsn, .. }
-            | Self::FreeListState { lsn, .. } => *lsn,
+            | Self::FreeListState { lsn, .. }
+            | Self::PrivateWrite { lsn, .. } => *lsn,
         }
     }
 }
@@ -249,6 +259,7 @@ fn decode_id(payload: &[u8], label: &'static str) -> Result<u64> {
 /// that release already journals, that is under 1% added to what the journal
 /// carries anyway — small enough not to move the checkpoint threshold.
 #[must_use]
+#[allow(clippy::too_many_lines)] // One arm per WAL variant keeps the format auditable.
 pub fn encode(record: &WalRecord) -> Vec<u8> {
     let mut buf = Vec::new();
 
@@ -346,6 +357,40 @@ pub fn encode(record: &WalRecord) -> Vec<u8> {
             buf.extend_from_slice(&spare_page.to_le_bytes());
             buf.extend_from_slice(&free_count.to_le_bytes());
         }
+        WalRecord::PrivateWrite {
+            lsn,
+            namespace,
+            key,
+            value,
+            txn_id,
+        } => {
+            buf.push(TAG_PRIVATE_WRITE);
+            buf.extend_from_slice(&lsn.to_le_bytes());
+            buf.extend_from_slice(&txn_id.to_le_bytes());
+            buf.extend_from_slice(
+                &u32::try_from(namespace.len())
+                    .expect("private namespace exceeds WAL format")
+                    .to_le_bytes(),
+            );
+            buf.extend_from_slice(
+                &u32::try_from(key.len())
+                    .expect("private key exceeds WAL format")
+                    .to_le_bytes(),
+            );
+            buf.extend_from_slice(
+                &value
+                    .as_ref()
+                    .map_or(u32::MAX, |bytes| {
+                        u32::try_from(bytes.len()).expect("private value exceeds WAL format")
+                    })
+                    .to_le_bytes(),
+            );
+            buf.extend_from_slice(namespace.as_bytes());
+            buf.extend_from_slice(key);
+            if let Some(value) = value {
+                buf.extend_from_slice(value);
+            }
+        }
     }
 
     // CRC32 covers tag + lsn + payload (bytes [4..])
@@ -353,10 +398,8 @@ pub fn encode(record: &WalRecord) -> Vec<u8> {
     buf.extend_from_slice(&crc.to_le_bytes());
 
     // Fill in record_len (everything after the 4-byte length prefix)
-    // One WAL record encodes one slot or page write, both page-sized; the
-    // buffer is orders of magnitude below u32.
-    #[allow(clippy::cast_possible_truncation)]
-    let record_len = (buf.len() - 4) as u32;
+    // A private record can carry up to 1 MiB; all variants fit in u32.
+    let record_len = u32::try_from(buf.len() - 4).expect("WAL record exceeds u32");
     buf[0..4].copy_from_slice(&record_len.to_le_bytes());
 
     buf
@@ -498,6 +541,47 @@ pub fn decode(buf: &[u8]) -> Result<(WalRecord, usize)> {
                 free_count: u32::from_le_bytes(payload[9..13].try_into().unwrap()),
             }
         }
+        TAG_PRIVATE_WRITE => {
+            if payload.len() < 20 {
+                return Err(wal_error("truncated PrivateWrite payload"));
+            }
+            let txn_id = u64::from_le_bytes(payload[0..8].try_into().unwrap());
+            let name_len = u32::from_le_bytes(payload[8..12].try_into().unwrap()) as usize;
+            let key_len = u32::from_le_bytes(payload[12..16].try_into().unwrap()) as usize;
+            let value_len = u32::from_le_bytes(payload[16..20].try_into().unwrap());
+            let actual_value_len = if value_len == u32::MAX {
+                0
+            } else {
+                value_len as usize
+            };
+            let expected = 20usize
+                .checked_add(name_len)
+                .and_then(|n| n.checked_add(key_len))
+                .and_then(|n| n.checked_add(actual_value_len))
+                .ok_or_else(|| wal_error("PrivateWrite length overflow"))?;
+            if payload.len() != expected
+                || name_len == 0
+                || name_len > 63
+                || key_len == 0
+                || key_len > 1024
+                || actual_value_len > 1024 * 1024
+            {
+                return Err(wal_error("invalid PrivateWrite payload length"));
+            }
+            let namespace = std::str::from_utf8(&payload[20..20 + name_len])
+                .map_err(|_| wal_error("invalid PrivateWrite namespace"))?
+                .to_owned();
+            let key = payload[20 + name_len..20 + name_len + key_len].to_vec();
+            let value =
+                (value_len != u32::MAX).then(|| payload[20 + name_len + key_len..].to_vec());
+            WalRecord::PrivateWrite {
+                lsn,
+                namespace,
+                key,
+                value,
+                txn_id,
+            }
+        }
         _ => return Err(wal_error("unknown record tag")),
     };
 
@@ -511,6 +595,43 @@ const fn wal_error(reason: &'static str) -> Error {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn private_write_roundtrips_put_and_delete_and_rejects_bad_lengths() {
+        for value in [Some(b"secret".to_vec()), None] {
+            let record = WalRecord::PrivateWrite {
+                lsn: 17,
+                namespace: "example.catalog".into(),
+                key: b"asset-1".to_vec(),
+                value: value.clone(),
+                txn_id: 23,
+            };
+            let bytes = encode(&record);
+            let (decoded, consumed) = decode(&bytes).unwrap();
+            assert_eq!(consumed, bytes.len());
+            let WalRecord::PrivateWrite {
+                lsn,
+                namespace,
+                key,
+                value: restored,
+                txn_id,
+            } = decoded
+            else {
+                panic!("expected private WAL record");
+            };
+            assert_eq!(
+                (lsn, namespace, key, restored, txn_id),
+                (17, "example.catalog".into(), b"asset-1".to_vec(), value, 23)
+            );
+
+            let mut malformed = bytes;
+            malformed[21..25].copy_from_slice(&u32::MAX.to_le_bytes());
+            let checksum = crc32fast::hash(&malformed[4..malformed.len() - 4]);
+            let checksum_offset = malformed.len() - 4;
+            malformed[checksum_offset..].copy_from_slice(&checksum.to_le_bytes());
+            assert!(decode(&malformed).is_err());
+        }
+    }
 
     fn make_slot(fill: u8) -> [u8; SLOT_SIZE] {
         [fill; SLOT_SIZE]

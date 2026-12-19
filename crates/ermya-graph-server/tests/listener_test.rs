@@ -80,6 +80,19 @@ async fn serve_with_stops_on_shutdown() {
     assert!(result.is_ok(), "server did not shut down within 5 seconds");
 }
 
+#[tokio::test]
+async fn serve_with_stops_when_shutdown_precedes_accept_loop() {
+    let listener = ErmyaListener::bind("127.0.0.1:0").await.unwrap();
+    let (_shutdown_tx, shutdown_rx) = tokio::sync::watch::channel(true);
+    tokio::time::timeout(
+        Duration::from_secs(1),
+        listener.serve_with(|_stream| async {}, shutdown_rx, 10),
+    )
+    .await
+    .unwrap()
+    .unwrap();
+}
+
 // ── Cycle 5.3: Semaphore max_connections ────────────────────────────────────
 
 #[tokio::test]

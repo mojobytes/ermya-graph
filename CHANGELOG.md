@@ -5,6 +5,24 @@ based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-17
+
+### Added
+
+- Added a public secondary index extension API with registration, transactional
+  lookup and WAL recovery support.
+- Added an external example crate and regression tests for index lifecycle,
+  transactions, persistence and recovery.
+- Added per-database private extension records with transaction, WAL, backup
+  and restore support. Bolt queries cannot access these records.
+- Added an extension listener hook that receives the server authentication and
+  database registry contracts, reports readiness and drains on shutdown.
+
+### Fixed
+
+- Corrected the GQL statement size assertion after the MATCH mutation WHERE
+  extension.
+
 ## [0.13.4] - 2026-11-16
 
 - Preserve committed MVCC versions through checkpoints, failed flushes and shutdown.
@@ -57,8 +75,10 @@ based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Added Rust, Python, security-audit and container CI gates.
 - Added reproducible Python wheel builds and tagged GitHub release automation.
 
-[Unreleased]: https://github.com/mojobytes/ermya-graph/compare/v0.13.2...HEAD
+[Unreleased]: https://github.com/mojobytes/ermya-graph/compare/v0.14.0...HEAD
+[0.14.0]: https://github.com/mojobytes/ermya-graph/compare/v0.13.4...v0.14.0
+[0.13.4]: https://github.com/mojobytes/ermya-graph/compare/v0.13.3...v0.13.4
+[0.13.3]: https://github.com/mojobytes/ermya-graph/compare/v0.13.2...v0.13.3
+[0.13.2]: https://github.com/mojobytes/ermya-graph/compare/v0.13.1...v0.13.2
 [0.13.1]: https://github.com/mojobytes/ermya-graph/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/mojobytes/ermya-graph/releases/tag/v0.13.0
-
-[0.13.2]: https://github.com/mojobytes/ermya-graph/compare/v0.13.1...v0.13.2

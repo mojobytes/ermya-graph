@@ -183,6 +183,8 @@ pub type WalObserver = Box<dyn Fn(FsyncCause, std::time::Duration) + Send + Sync
 
 pub struct Graph {
     storage: Box<dyn StorageBackend>,
+    secondary_indexes: crate::secondary_index::SecondaryIndexes,
+    private_store: crate::private_storage::PrivateStore,
     adj_cache: AdjCache,
     /// Caches each node/direction's adjacency chain tail so the write path can
     /// append edges without re-walking the chain (issue #33). A miss falls back
@@ -304,6 +306,16 @@ pub struct Graph {
     batch_byte_count: u64,
 }
 
+const fn index_entity_from_snapshot(
+    snapshot: Option<&crate::mvcc::EntitySnapshot>,
+) -> Option<crate::IndexEntity<'_>> {
+    match snapshot {
+        Some(crate::mvcc::EntitySnapshot::Node(node)) => Some(crate::IndexEntity::Node(node)),
+        Some(crate::mvcc::EntitySnapshot::Edge(edge)) => Some(crate::IndexEntity::Edge(edge)),
+        _ => None,
+    }
+}
+
 impl Default for Graph {
     fn default() -> Self {
         Self::new()
@@ -311,11 +323,218 @@ impl Default for Graph {
 }
 
 impl Graph {
+    /// Registers a trusted extension's private namespace for this graph.
+    /// The returned capability must be registered again after reopen.
+    /// Protocol clients cannot obtain this capability through `GraphAccess`.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error for an invalid or duplicate namespace name.
+    pub fn register_private_namespace(&mut self, name: &str) -> Result<crate::PrivateNamespace> {
+        if !self.storage.private_storage_supported() {
+            return Err(Error::PrivateStorage(
+                "private storage requires WAL for persistent graphs".into(),
+            ));
+        }
+        self.private_store.register(name)
+    }
+
+    /// Reads the latest committed private record.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error for a foreign capability or invalid key.
+    pub fn private_get(
+        &self,
+        owner: &crate::PrivateNamespace,
+        key: &[u8],
+    ) -> Result<Option<Vec<u8>>> {
+        self.private_store.get(owner, key)
+    }
+
+    /// Reads a private record from a transaction's snapshot and own writes.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error for an inactive transaction, foreign capability, or invalid key.
+    pub fn private_get_in_txn(
+        &self,
+        txn_id: u64,
+        owner: &crate::PrivateNamespace,
+        key: &[u8],
+    ) -> Result<Option<Vec<u8>>> {
+        self.private_store
+            .get_in_txn(txn_id, self.txn_start_ts(txn_id)?, owner, key)
+    }
+
+    /// Stages a private record in the same transaction as public graph writes.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error for an inactive transaction, foreign capability, or invalid key/value.
+    pub fn private_put_in_txn(
+        &mut self,
+        txn_id: u64,
+        owner: &crate::PrivateNamespace,
+        key: &[u8],
+        value: &[u8],
+    ) -> Result<()> {
+        self.txn_start_ts(txn_id)?;
+        self.private_store.put(txn_id, owner, key, value)
+    }
+
+    /// Stages deletion of a private record in the same transaction as graph writes.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error for an inactive transaction, foreign capability, or invalid key.
+    pub fn private_delete_in_txn(
+        &mut self,
+        txn_id: u64,
+        owner: &crate::PrivateNamespace,
+        key: &[u8],
+    ) -> Result<()> {
+        self.txn_start_ts(txn_id)?;
+        self.private_store.delete(txn_id, owner, key)
+    }
+
+    /// Registers an external index for this database, rebuilding it from the
+    /// currently visible entities before any lookup can use it. A failed
+    /// rebuild drops the supplied instance and leaves the index unregistered.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error for a duplicate name, a graph read failure, or an
+    /// index implementation failure during `clear` or `apply`.
+    pub fn register_secondary_index(
+        &mut self,
+        mut index: Box<dyn crate::SecondaryIndex>,
+    ) -> Result<()> {
+        let name = index.name().to_owned();
+        if self.secondary_indexes.contains(&name) {
+            return Err(Error::SecondaryIndex(format!(
+                "index already registered: {name}"
+            )));
+        }
+        index.clear()?;
+        for id in self.node_ids() {
+            let node = match self.node(id) {
+                Ok(node) => node,
+                Err(Error::NodeNotFound(_)) => continue,
+                Err(error) => return Err(error),
+            };
+            index.apply(None, Some(crate::IndexEntity::Node(&node)))?;
+        }
+        for raw_id in &self.edge_exists {
+            let edge = match self.edge(EdgeId(*raw_id)) {
+                Ok(edge) => edge,
+                Err(Error::EdgeNotFound(_)) => continue,
+                Err(error) => return Err(error),
+            };
+            index.apply(None, Some(crate::IndexEntity::Edge(&edge)))?;
+        }
+        self.secondary_indexes.insert(name, index);
+        Ok(())
+    }
+
+    /// Looks up a key in a registered index. Key encoding belongs to the
+    /// index implementation; the engine does not interpret it.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error for an unknown name or an index implementation failure.
+    pub fn lookup_secondary_index(
+        &self,
+        name: &str,
+        key: &[u8],
+    ) -> Result<Vec<crate::IndexEntityId>> {
+        self.secondary_indexes.lookup(name, key)
+    }
+
+    /// Looks up a key against a transaction's full visible snapshot. This scan
+    /// also covers its own pending inserts and old versions retained for it.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error for an inactive transaction, unknown or invalid index,
+    /// entity read failure, or index implementation failure.
+    pub fn lookup_secondary_index_in_txn(
+        &self,
+        txn_id: u64,
+        name: &str,
+        key: &[u8],
+    ) -> Result<Vec<crate::IndexEntityId>> {
+        let index = self.secondary_indexes.get(name)?;
+        self.txn_start_ts(txn_id)?;
+        let mut result = Vec::new();
+        for id in self.node_ids_in_txn(txn_id)? {
+            let node = self.node_in_txn(txn_id, id)?;
+            if index
+                .keys(crate::IndexEntity::Node(&node))?
+                .iter()
+                .any(|candidate| candidate == key)
+            {
+                result.push(crate::IndexEntityId::Node(id));
+            }
+        }
+        let registry = self.txn_registry.as_ref().ok_or(Error::MvccNotEnabled)?;
+        let mut edge_ids = self.edge_exists.clone();
+        for written in registry.keys_written_by(txn_id) {
+            if let crate::mvcc::EntityKey::Edge(id) = written {
+                edge_ids.insert(id.0);
+            }
+        }
+        for raw_id in edge_ids {
+            match self.edge_in_txn(txn_id, EdgeId(raw_id)) {
+                Ok(edge)
+                    if index
+                        .keys(crate::IndexEntity::Edge(&edge))?
+                        .iter()
+                        .any(|candidate| candidate == key) =>
+                {
+                    result.push(crate::IndexEntityId::Edge(edge.id()));
+                }
+                Ok(_) | Err(Error::EdgeNotFound(_)) => {}
+                Err(error) => return Err(error),
+            }
+        }
+        result.sort_unstable();
+        Ok(result)
+    }
+
+    fn current_index_snapshot(
+        &self,
+        key: crate::mvcc::EntityKey,
+    ) -> Result<Option<crate::mvcc::EntitySnapshot>> {
+        match key {
+            crate::mvcc::EntityKey::Node(id) => match self.node(id) {
+                Ok(node) => Ok(Some(crate::mvcc::EntitySnapshot::Node(node))),
+                Err(Error::NodeNotFound(_)) => Ok(None),
+                Err(error) => Err(error),
+            },
+            crate::mvcc::EntityKey::Edge(id) => match self.edge(id) {
+                Ok(edge) => Ok(Some(crate::mvcc::EntitySnapshot::Edge(edge))),
+                Err(Error::EdgeNotFound(_)) => Ok(None),
+                Err(error) => Err(error),
+            },
+        }
+    }
+
+    fn guard_secondary_consistency<T>(&mut self, result: Result<T>) -> Result<T> {
+        if result.is_err() {
+            self.secondary_indexes
+                .invalidate_all("graph mutation failed");
+        }
+        result
+    }
+
     /// Creates a new, empty in-memory graph.
     #[must_use]
     pub fn new() -> Self {
         Self {
             storage: Box::new(MemoryBackend::new()),
+            secondary_indexes: crate::secondary_index::SecondaryIndexes::default(),
+            private_store: crate::private_storage::PrivateStore::default(),
             adj_cache: AdjCache::new(DEFAULT_ADJ_CACHE_CAPACITY),
             adj_tail_cache: crate::adj_tail_cache::AdjTailCache::new(DEFAULT_ADJ_CACHE_CAPACITY),
             open_slab: [None; 2],
@@ -385,12 +604,15 @@ impl Graph {
     /// Returns an error if the directory doesn't exist (and `create_if_missing`
     /// is false), or if the stored data is corrupt.
     pub fn open(path: impl AsRef<Path>, config: &GraphConfig) -> Result<Self> {
-        let backend = FileBackend::open(path, config)?;
+        let mut backend = FileBackend::open(path, config)?;
+        let private_store = backend.take_private_store();
         let strings_write_offset = backend.meta().strings_write_offset;
         let string_heap = StringHeap::with_offset(strings_write_offset);
 
         let mut graph = Self {
             storage: Box::new(backend),
+            secondary_indexes: crate::secondary_index::SecondaryIndexes::default(),
+            private_store,
             adj_cache: AdjCache::new(config.adj_cache_capacity),
             adj_tail_cache: crate::adj_tail_cache::AdjTailCache::new(config.adj_cache_capacity),
             open_slab: [None; 2],
@@ -436,6 +658,26 @@ impl Graph {
         graph.validate_free_references()?;
         graph.rebuild_indexes()?;
 
+        Ok(graph)
+    }
+
+    /// Opens a file database and rebuilds all supplied secondary indexes
+    /// before returning it. Index data is derived from recovered graph data;
+    /// index files are neither required nor copied by database backup.
+    ///
+    /// # Errors
+    ///
+    /// Returns an open or index rebuild error. A caller never receives a graph
+    /// with a partially rebuilt index from this constructor.
+    pub fn open_with_secondary_indexes(
+        path: impl AsRef<Path>,
+        config: &GraphConfig,
+        indexes: Vec<Box<dyn crate::SecondaryIndex>>,
+    ) -> Result<Self> {
+        let mut graph = Self::open(path, config)?;
+        for index in indexes {
+            graph.register_secondary_index(index)?;
+        }
         Ok(graph)
     }
 
@@ -861,11 +1103,38 @@ impl Graph {
 
         self.validate_write_conflicts(txn_id, &committed)?;
         self.validate_unique_commit(&committed)?;
+        let private_writes = self
+            .private_store
+            .writes(txn_id, self.txn_start_ts(txn_id)?)?;
+
+        // Capture the value currently exposed to auto-commit readers, not the
+        // transaction's original snapshot. Another writer may have committed
+        // the same entity since this transaction began.
+        let before_index: Vec<Option<crate::mvcc::EntitySnapshot>> =
+            if self.secondary_indexes.is_empty() {
+                vec![None; committed.len()]
+            } else {
+                committed
+                    .iter()
+                    .map(|(key, _)| self.current_index_snapshot(*key))
+                    .collect::<Result<_>>()?
+            };
 
         // Phase 1: durable WAL. Redos first, then the Commit marker, then sync.
         // A failure here leaves the transaction active and invisible.
         for (key, delta) in &committed {
             self.wal_log_committed_delta(*key, delta.new_state(), txn_id)?;
+        }
+        if self.storage.wal_enabled() {
+            for ((namespace, key), value) in private_writes {
+                self.storage.wal_append(WalRecord::PrivateWrite {
+                    lsn: 0,
+                    namespace,
+                    key,
+                    value,
+                    txn_id,
+                })?;
+            }
         }
         if self.storage.wal_enabled() {
             self.storage
@@ -874,6 +1143,7 @@ impl Graph {
         self.wal_sync(FsyncCause::Individual)?;
 
         // Phase 2: the WAL is durable — now make the deltas visible.
+        self.private_store.commit(txn_id, commit_ts);
         let table = self.delta_table.as_ref().ok_or(Error::MvccNotEnabled)?;
         for (key, _) in &committed {
             table.stamp_commit_for_txn(*key, txn_id, commit_ts);
@@ -884,8 +1154,16 @@ impl Graph {
         // traversal reads, matching Neo4j/Memgraph. The node/edge page write is
         // the vacuum's job (Phase 5, a lazy optimization); only the derived
         // structures are updated here.
-        for (key, delta) in &committed {
-            self.reconcile_committed_delta(*key, delta)?;
+        for ((key, delta), before) in committed.iter().zip(&before_index) {
+            if let Err(error) = self.reconcile_committed_delta(*key, delta) {
+                self.secondary_indexes
+                    .invalidate_all("graph commit reconciliation failed");
+                return Err(error);
+            }
+            self.secondary_indexes.apply(
+                index_entity_from_snapshot(before.as_ref()),
+                index_entity_from_snapshot(delta.new_state()),
+            );
         }
 
         // Phase 4: end the transaction.
@@ -893,6 +1171,10 @@ impl Graph {
             .as_ref()
             .ok_or(Error::MvccNotEnabled)?
             .end(txn_id);
+        self.private_store.gc(self
+            .txn_registry
+            .as_ref()
+            .and_then(crate::mvcc::TxnRegistry::oldest_active_start_ts));
         Ok(())
     }
 
@@ -917,6 +1199,7 @@ impl Graph {
         if !self.txn_is_active(txn_id) {
             return Err(Error::TxnNotActive(txn_id));
         }
+        self.private_store.rollback(txn_id);
         // In-memory undo first, and unconditionally: discard deltas + end txn.
         {
             let registry = self.txn_registry.as_ref().ok_or(Error::MvccNotEnabled)?;
@@ -2159,12 +2442,15 @@ impl Graph {
 
         let node = Node::new(id, label, properties);
 
-        self.write_node_slot(&node)?;
+        let write = self.write_node_slot(&node);
+        self.guard_secondary_consistency(write)?;
 
         // Reconcile category B (exists-set, indexes, count, and the negative
         // adjacency-cache marker that keeps flush_adj_pending O(N) rather than
         // O(N²) for brand-new nodes).
         self.reconcile_node_insert(&node);
+        self.secondary_indexes
+            .apply(None, Some(crate::IndexEntity::Node(&node)));
 
         // Issue #43: snapshot the append-only decision at creation time, so
         // reads of this node can skip MVCC resolution.
@@ -2290,7 +2576,12 @@ impl Graph {
         // current committed state against the new one.
         self.reconcile_node_update(&current, node);
 
-        self.write_node_slot(node)?;
+        let write = self.write_node_slot(node);
+        self.guard_secondary_consistency(write)?;
+        self.secondary_indexes.apply(
+            Some(crate::IndexEntity::Node(&current)),
+            Some(crate::IndexEntity::Node(node)),
+        );
         self.wal_sync(FsyncCause::Individual)
     }
 
@@ -2361,11 +2652,14 @@ impl Graph {
         }
 
         // Tombstone the node slot
-        self.tombstone_node_slot(id.0)?;
+        let tombstone = self.tombstone_node_slot(id.0);
+        self.guard_secondary_consistency(tombstone)?;
 
         // Reconcile category B (exists-set, indexes, adjacency caches, count).
         // Incident edges were already removed by the cascade above.
         self.reconcile_node_delete(&node);
+        self.secondary_indexes
+            .apply(Some(crate::IndexEntity::Node(&node)), None);
 
         self.wal_sync(FsyncCause::Individual)?;
         Ok(node)
@@ -2528,11 +2822,15 @@ impl Graph {
 
         let edge = Edge::new(id, label, source, target, properties);
 
-        self.write_edge_slot(&edge)?;
+        let write = self.write_edge_slot(&edge);
+        self.guard_secondary_consistency(write)?;
 
         // Reconcile category B (exists-set, label/pair indexes, count, and both
         // adjacency directions).
-        self.reconcile_edge_insert(&edge)?;
+        let reconcile = self.reconcile_edge_insert(&edge);
+        self.guard_secondary_consistency(reconcile)?;
+        self.secondary_indexes
+            .apply(None, Some(crate::IndexEntity::Edge(&edge)));
 
         self.wal_sync(FsyncCause::Individual)?;
         Ok(id)
@@ -2609,7 +2907,12 @@ impl Graph {
         let current = self.read_edge(id.0)?;
         self.reconcile_edge_update(&current, edge);
 
-        self.write_edge_slot(edge)?;
+        let write = self.write_edge_slot(edge);
+        self.guard_secondary_consistency(write)?;
+        self.secondary_indexes.apply(
+            Some(crate::IndexEntity::Edge(&current)),
+            Some(crate::IndexEntity::Edge(edge)),
+        );
         self.wal_sync(FsyncCause::Individual)
     }
 
@@ -3346,6 +3649,11 @@ impl Graph {
         let schema_bytes = crate::schema::codec::serialize(&self.schema_catalog)?;
         if !schema_bytes.is_empty() {
             self.storage.write_schema_bytes(&schema_bytes)?;
+        }
+
+        if self.private_store.was_used() {
+            self.storage
+                .write_private_bytes(&self.private_store.encode()?)?;
         }
 
         self.storage.flush()?;
@@ -4333,11 +4641,15 @@ impl Graph {
         let edge = self.read_edge(id.0)?;
 
         // Tombstone the edge slot
-        self.tombstone_edge_slot(id.0)?;
+        let tombstone = self.tombstone_edge_slot(id.0);
+        self.guard_secondary_consistency(tombstone)?;
 
         // Reconcile category B (both adjacency directions, exists-set,
         // label/pair indexes, count).
-        self.reconcile_edge_delete(&edge)?;
+        let reconcile = self.reconcile_edge_delete(&edge);
+        self.guard_secondary_consistency(reconcile)?;
+        self.secondary_indexes
+            .apply(Some(crate::IndexEntity::Edge(&edge)), None);
 
         Ok(edge)
     }
@@ -6228,13 +6540,18 @@ mod tests {
     struct FailingWalBackend {
         inner: crate::storage::memory::MemoryBackend,
         fail: std::sync::Arc<std::sync::atomic::AtomicBool>,
+        fail_sync: std::sync::Arc<std::sync::atomic::AtomicBool>,
     }
 
     impl FailingWalBackend {
-        fn new(fail: std::sync::Arc<std::sync::atomic::AtomicBool>) -> Self {
+        fn new(
+            fail: std::sync::Arc<std::sync::atomic::AtomicBool>,
+            fail_sync: std::sync::Arc<std::sync::atomic::AtomicBool>,
+        ) -> Self {
             Self {
                 inner: crate::storage::memory::MemoryBackend::new(),
                 fail,
+                fail_sync,
             }
         }
     }
@@ -6285,15 +6602,31 @@ mod tests {
             }
             Ok(())
         }
+        fn wal_sync(&mut self) -> Result<()> {
+            if self.fail_sync.load(std::sync::atomic::Ordering::SeqCst) {
+                return Err(Error::WalCorrupt("injected wal_sync failure"));
+            }
+            Ok(())
+        }
     }
 
     /// Builds an MVCC graph whose WAL append can be made to fail on demand via
     /// the returned shared flag. Arm the failure with
     /// `flag.store(true, SeqCst)`.
-    fn graph_with_failing_wal() -> (Graph, std::sync::Arc<std::sync::atomic::AtomicBool>) {
+    fn graph_with_failing_wal() -> (
+        Graph,
+        std::sync::Arc<std::sync::atomic::AtomicBool>,
+        std::sync::Arc<std::sync::atomic::AtomicBool>,
+    ) {
         let flag = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let sync_flag = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
         let mut g = Graph {
-            storage: Box::new(FailingWalBackend::new(std::sync::Arc::clone(&flag))),
+            storage: Box::new(FailingWalBackend::new(
+                std::sync::Arc::clone(&flag),
+                std::sync::Arc::clone(&sync_flag),
+            )),
+            secondary_indexes: crate::secondary_index::SecondaryIndexes::default(),
+            private_store: crate::private_storage::PrivateStore::default(),
             adj_cache: AdjCache::new(1024),
             adj_tail_cache: crate::adj_tail_cache::AdjTailCache::new(1024),
             open_slab: [None; 2],
@@ -6321,7 +6654,7 @@ mod tests {
             batch_byte_count: 0,
         };
         g.enable_mvcc();
-        (g, flag)
+        (g, flag, sync_flag)
     }
 
     fn arm(flag: &std::sync::Arc<std::sync::atomic::AtomicBool>) {
@@ -6330,7 +6663,7 @@ mod tests {
 
     #[test]
     fn begin_txn_wal_failure_leaves_no_active_txn() {
-        let (mut g, flag) = graph_with_failing_wal();
+        let (mut g, flag, _) = graph_with_failing_wal();
         arm(&flag);
         let before = g.txn_registry.as_ref().unwrap().oldest_active_start_ts();
         let err = g.begin_txn().unwrap_err();
@@ -6345,7 +6678,7 @@ mod tests {
 
     #[test]
     fn commit_txn_wal_failure_keeps_txn_active_and_invisible() {
-        let (mut g, flag) = graph_with_failing_wal();
+        let (mut g, flag, _) = graph_with_failing_wal();
         let txn = g.begin_txn().unwrap();
         let id = g.add_node_in_txn(txn, "Person", props! {}).unwrap();
         arm(&flag);
@@ -6364,8 +6697,51 @@ mod tests {
     }
 
     #[test]
+    fn failed_commit_sync_does_not_publish_secondary_index_update() {
+        struct CountIndex(std::sync::Arc<std::sync::atomic::AtomicUsize>);
+        impl crate::SecondaryIndex for CountIndex {
+            fn name(&self) -> &'static str {
+                "count"
+            }
+            fn clear(&mut self) -> Result<()> {
+                Ok(())
+            }
+            fn apply(
+                &mut self,
+                _: Option<crate::IndexEntity<'_>>,
+                _: Option<crate::IndexEntity<'_>>,
+            ) -> Result<()> {
+                self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                Ok(())
+            }
+            fn lookup(&self, _: &[u8]) -> Result<Vec<crate::IndexEntityId>> {
+                Ok(Vec::new())
+            }
+            fn keys(&self, _: crate::IndexEntity<'_>) -> Result<Vec<Vec<u8>>> {
+                Ok(Vec::new())
+            }
+        }
+        let (mut graph, _, fail_sync) = graph_with_failing_wal();
+        let updates = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        graph
+            .register_secondary_index(Box::new(CountIndex(std::sync::Arc::clone(&updates))))
+            .unwrap();
+        let txn = graph.begin_txn().unwrap();
+        let id = graph.add_node_in_txn(txn, "Person", props! {}).unwrap();
+        arm(&fail_sync);
+        assert!(graph.commit_txn(txn).is_err());
+        assert!(graph.txn_is_active(txn));
+        assert!(graph.node(id).is_err());
+        assert_eq!(updates.load(std::sync::atomic::Ordering::SeqCst), 0);
+        fail_sync.store(false, std::sync::atomic::Ordering::SeqCst);
+        graph.commit_txn(txn).unwrap();
+        assert!(graph.node(id).is_ok());
+        assert_eq!(updates.load(std::sync::atomic::Ordering::SeqCst), 1);
+    }
+
+    #[test]
     fn rollback_txn_wal_failure_still_cleans_up_in_memory() {
-        let (mut g, flag) = graph_with_failing_wal();
+        let (mut g, flag, _) = graph_with_failing_wal();
         let txn = g.begin_txn().unwrap();
         let id = g.add_node_in_txn(txn, "Ghost", props! {}).unwrap();
         arm(&flag);
@@ -7235,6 +7611,8 @@ mod tests {
         // Build graph manually using this backend
         let mut graph = Graph {
             storage: Box::new(backend),
+            secondary_indexes: crate::secondary_index::SecondaryIndexes::default(),
+            private_store: crate::private_storage::PrivateStore::default(),
             adj_cache: AdjCache::new(1024),
             adj_tail_cache: crate::adj_tail_cache::AdjTailCache::new(1024),
             open_slab: [None; 2],
@@ -7360,6 +7738,8 @@ mod tests {
         };
         let graph = Graph {
             storage: Box::new(backend),
+            secondary_indexes: crate::secondary_index::SecondaryIndexes::default(),
+            private_store: crate::private_storage::PrivateStore::default(),
             adj_cache: AdjCache::new(1024),
             adj_tail_cache: crate::adj_tail_cache::AdjTailCache::new(1024),
             open_slab: [None; 2],

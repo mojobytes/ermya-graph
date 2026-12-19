@@ -4,12 +4,12 @@ use std::fmt;
 
 /// Unique identifier for nodes.
 #[repr(transparent)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct NodeId(pub(crate) u64);
 
 /// Unique identifier for edges.
 #[repr(transparent)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct EdgeId(pub(crate) u64);
 
 impl NodeId {
@@ -63,9 +63,12 @@ impl fmt::Display for EdgeId {
 /// All errors produced by `ErmyaGraph`.
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
+    #[error("private extension storage error: {0}")]
+    PrivateStorage(String),
+    #[error("secondary index error: {0}")]
+    SecondaryIndex(String),
     #[error("transaction write conflict; retry in a new transaction")]
     WriteConflict,
-
     #[error("node not found: {0}")]
     NodeNotFound(NodeId),
 
