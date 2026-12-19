@@ -132,6 +132,17 @@ pub trait StorageBackend: Send + Sync {
         Ok(())
     }
 
+    /// Persists the private extension store before its WAL can be truncated.
+    fn write_private_bytes(&mut self, _data: &[u8]) -> Result<()> {
+        Ok(())
+    }
+
+    /// In-memory graphs can transact private state without WAL; persistent
+    /// backends must override this when crash atomicity is unavailable.
+    fn private_storage_supported(&self) -> bool {
+        false
+    }
+
     /// Returns `true` if this backend writes WAL records.
     ///
     /// When `false`, callers can skip constructing `WalRecord` objects entirely,

@@ -69,9 +69,9 @@ pub use compiler::{
 
 pub use compiler::{
     MatchRow, apply_map_to_node_merge, apply_map_to_node_overwrite, compile_match_bindings,
-    compile_match_for_mutation, compile_match_rows, execute_pipeline, execute_pipeline_mutation,
-    execute_pipeline_with_deadline, execute_with_deadline, gql_value_from_property,
-    gql_value_to_property, resolve_create_props,
+    compile_match_for_mutation, compile_match_rows, compile_match_rows_for_mutation,
+    execute_pipeline, execute_pipeline_mutation, execute_pipeline_with_deadline,
+    execute_with_deadline, gql_value_from_property, gql_value_to_property, resolve_create_props,
 };
 
 // Deprecated literal-only SET helper. Kept for API compatibility with

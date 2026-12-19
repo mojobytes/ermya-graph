@@ -36,6 +36,12 @@ pub struct DeltaTable {
     shards: Vec<RwLock<HashMap<EntityKey, DeltaChainHead>>>,
 }
 
+pub struct VacuumedChain {
+    pub key: EntityKey,
+    pub state: Option<super::delta::EntitySnapshot>,
+    pub history: Vec<super::delta::EntitySnapshot>,
+}
+
 impl DeltaTable {
     /// Creates a table with `shard_count` shards. `shard_count` must be at
     /// least 1; callers pass a power of two (see `MVCC_SHARD_COUNT`).
@@ -108,19 +114,6 @@ impl DeltaTable {
             .and_then(|chain| chain.oldest_delta_of_txn(txn_id))
     }
 
-    /// Extracts and removes every chain that is fully safe to vacuum for
-    /// `watermark`, returning `(key, newest visible state, oldest prior state)`
-    /// for each.
-    ///
-    /// A chain is drained only when ALL its deltas satisfy
-    /// [`Delta::safe_to_vacuum`](super::delta::Delta::safe_to_vacuum): a single
-    /// uncommitted delta or a delta with `commit_ts >= watermark` keeps the
-    /// whole chain in place (a live reader might still resolve its snapshot
-    /// through it). The newest state is the newest delta's `new_state` — a
-    /// `Some(EntitySnapshot::Node|Edge)` to materialize, `Some(Deleted)` to
-    /// tombstone, or `None` (a delta with no new state, treated as a delete).
-    /// The oldest prior is the oldest delta's `prior` — the committed base the
-    /// materialized chain replaced, which the vacuum needs to remove the stale
     /// How many delta chains the table currently holds, across every shard.
     ///
     /// The observable size of the memory committed versions still occupy: it
@@ -139,37 +132,42 @@ impl DeltaTable {
             .sum()
     }
 
-    /// category-B entries (a delete's index/exists removal, or an update's
-    /// old-value index entries).
-    ///
-    /// The caller (the vacuum) materializes each returned state to its page and
-    /// then applies the category-B baja implied by the pair. Draining under the
-    /// shard write lock keeps the extract-and-remove atomic per shard.
-    pub fn drain_vacuumable(
-        &self,
-        watermark: Option<u64>,
-    ) -> Vec<(
-        EntityKey,
-        Option<super::delta::EntitySnapshot>,
-        Option<super::delta::EntitySnapshot>,
-    )> {
+    /// Snapshot safe chains; retain them until materialization succeeds.
+    pub(crate) fn vacuumable(&self, watermark: Option<u64>) -> Vec<VacuumedChain> {
         let mut out = Vec::new();
         for shard in &self.shards {
-            let mut guard = shard.write().expect("delta table shard lock poisoned");
+            let guard = shard.read().expect("delta table shard lock poisoned");
             let vacuumable: Vec<EntityKey> = guard
                 .iter()
                 .filter(|(_, chain)| chain.all_safe_to_vacuum(watermark))
                 .map(|(key, _)| *key)
                 .collect();
             for key in vacuumable {
-                if let Some(chain) = guard.remove(&key) {
+                if let Some(chain) = guard.get(&key) {
                     let newest = chain.newest().and_then(|d| d.new_state().cloned());
-                    let oldest_prior = chain.oldest().and_then(|d| d.prior().cloned());
-                    out.push((key, newest, oldest_prior));
+                    let history = chain
+                        .iter()
+                        .flat_map(|delta| {
+                            delta.prior().into_iter().chain(delta.new_state()).cloned()
+                        })
+                        .collect();
+                    out.push(VacuumedChain {
+                        key,
+                        state: newest,
+                        history,
+                    });
                 }
             }
         }
         out
+    }
+
+    /// Called under Graph's exclusive mutation lock after materialization.
+    pub(crate) fn finish_vacuum(&self, key: EntityKey) {
+        self.shards[shard_index(key, self.shards.len())]
+            .write()
+            .expect("delta table shard lock poisoned")
+            .remove(&key);
     }
 
     /// Removes `key`'s deltas authored by `txn_id`. If the chain becomes empty,
@@ -268,31 +266,33 @@ mod tests {
     }
 
     #[test]
-    fn drain_vacuumable_removes_fully_safe_chain_and_returns_newest_state() {
+    fn vacuumable_retains_chain_until_materialization_finishes() {
         let table = DeltaTable::new(16);
         let key = EntityKey::Node(NodeId(5));
         table.push_delta(key, committed_node_delta(2, 5, "Old"));
         table.push_delta(key, committed_node_delta(3, 5, "New")); // newest
 
-        let drained = table.drain_vacuumable(None); // no live txn: all safe
+        let drained = table.vacuumable(None); // no live txn: all safe
         assert_eq!(drained.len(), 1);
-        assert_eq!(drained[0].0, key);
-        match &drained[0].1 {
+        assert_eq!(drained[0].key, key);
+        match &drained[0].state {
             Some(EntitySnapshot::Node(n)) => assert_eq!(n.label(), "New"),
             other => panic!("expected newest node state, got {other:?}"),
         }
-        // Chain is gone after draining.
+        // A failed materialization can retry while the chain remains available.
+        assert!(table.chain_for(key).is_some());
+        table.finish_vacuum(key);
         assert!(table.chain_for(key).is_none());
     }
 
     #[test]
-    fn drain_vacuumable_keeps_chain_with_a_delta_at_or_after_watermark() {
+    fn vacuumable_keeps_chain_with_a_delta_at_or_after_watermark() {
         let table = DeltaTable::new(16);
         let key = EntityKey::Node(NodeId(7));
         table.push_delta(key, committed_node_delta(2, 7, "Safe"));
         table.push_delta(key, committed_node_delta(6, 7, "TooNew")); // commit_ts == watermark
 
-        let drained = table.drain_vacuumable(Some(6));
+        let drained = table.vacuumable(Some(6));
         assert!(
             drained.is_empty(),
             "chain with commit_ts >= watermark must be kept"
@@ -301,7 +301,7 @@ mod tests {
     }
 
     #[test]
-    fn drain_vacuumable_keeps_chain_with_uncommitted_delta() {
+    fn vacuumable_keeps_chain_with_uncommitted_delta() {
         let table = DeltaTable::new(16);
         let key = EntityKey::Node(NodeId(9));
         table.push_delta(key, committed_node_delta(2, 9, "Committed"));
@@ -311,7 +311,7 @@ mod tests {
             Delta::new(2, None, Some(EntitySnapshot::Deleted), DeltaOp::Delete),
         );
 
-        let drained = table.drain_vacuumable(None);
+        let drained = table.vacuumable(None);
         assert!(
             drained.is_empty(),
             "an uncommitted delta blocks vacuum of the chain"
@@ -320,15 +320,15 @@ mod tests {
     }
 
     #[test]
-    fn drain_vacuumable_returns_deleted_for_tombstone_newest() {
+    fn vacuumable_returns_deleted_for_tombstone_newest() {
         let table = DeltaTable::new(16);
         let key = EntityKey::Node(NodeId(11));
         let mut del = Delta::new(1, None, Some(EntitySnapshot::Deleted), DeltaOp::Delete);
         del.stamp_commit(3);
         table.push_delta(key, del);
 
-        let drained = table.drain_vacuumable(None);
+        let drained = table.vacuumable(None);
         assert_eq!(drained.len(), 1);
-        assert_eq!(drained[0].1, Some(EntitySnapshot::Deleted));
+        assert_eq!(drained[0].state, Some(EntitySnapshot::Deleted));
     }
 }

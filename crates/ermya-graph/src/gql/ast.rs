@@ -125,7 +125,7 @@ pub struct NodePattern {
     /// The node labels to match.
     pub labels: Vec<String>,
     /// Inline property equality constraints.
-    pub props: Vec<(String, Literal)>,
+    pub props: Vec<(String, Expr)>,
 }
 
 /// An edge selector: `-[var:LABEL {key: value}]->`.
@@ -136,7 +136,7 @@ pub struct EdgePattern {
     /// The relationship types to match.
     pub labels: Vec<String>,
     /// Inline property equality constraints.
-    pub props: Vec<(String, Literal)>,
+    pub props: Vec<(String, Expr)>,
     /// The direction of traversal.
     pub direction: AstDirection,
     /// Fixed hop or variable-length range.
@@ -678,6 +678,10 @@ pub struct MutationStatement {
     pub unwind_clause: Option<UnwindClause>,
     /// The optional MATCH clause that binds variables for the mutation.
     pub match_clause: Option<MatchClause>,
+    /// Optional predicate that filters the rows produced by [`Self::match_clause`].
+    ///
+    /// The mutation executor must apply this before performing any write.
+    pub where_clause: Option<WhereClause>,
     /// The primary mutation operation.
     pub mutation: MutationClause,
     /// The optional SET clause applied after the mutation.
@@ -1152,6 +1156,7 @@ mod tests {
         let stmt = MutationStatement {
             unwind_clause: None,
             match_clause: None,
+            where_clause: None,
             mutation: MutationClause::Create(create),
             set_clause: None,
             return_clause: None,
@@ -1306,6 +1311,11 @@ mod tests {
     // shrink the per-frame stack budget the guard protects. Boxing would add
     // indirection on every MATCH (the common path) to save bytes off the hot
     // recursion's reach — a worse trade than 5.6's. Deliberate, baseline bumped.
+    //
+    // Issue #12 added MutationStatement::where_clause (+56) so mutations retain
+    // their selection predicate. GqlStatement is still outside parse_expr's
+    // recursive frames and Expr remains 56 bytes. Accept the top-level size
+    // of 360; retain an exact guard against any further unreviewed growth.
 
     #[test]
     fn ast_expr_size_is_pinned_at_baseline() {
@@ -1320,8 +1330,18 @@ mod tests {
     fn ast_gql_statement_size_is_pinned_at_baseline() {
         assert_eq!(
             std::mem::size_of::<GqlStatement>(),
-            304,
-            "GqlStatement size changed — see comment above ast_expr_size_is_pinned_at_baseline",
+            360,
+            "GqlStatement size changed: Query {}, Mutation {}, MutationClause {}, Merge {}, Match {}, Where {}, Unwind {}, Pipeline {}, Admin {}, Ddl {}; see comment above ast_expr_size_is_pinned_at_baseline",
+            std::mem::size_of::<GqlQuery>(),
+            std::mem::size_of::<MutationStatement>(),
+            std::mem::size_of::<MutationClause>(),
+            std::mem::size_of::<MergeClause>(),
+            std::mem::size_of::<MatchClause>(),
+            std::mem::size_of::<WhereClause>(),
+            std::mem::size_of::<UnwindClause>(),
+            std::mem::size_of::<PipelineQuery>(),
+            std::mem::size_of::<AdminStatement>(),
+            std::mem::size_of::<DdlStatement>(),
         );
     }
 

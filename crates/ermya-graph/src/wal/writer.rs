@@ -198,7 +198,8 @@ const fn set_lsn(record: &mut WalRecord, lsn: u64) {
         | WalRecord::Begin { lsn: l, .. }
         | WalRecord::Commit { lsn: l, .. }
         | WalRecord::Rollback { lsn: l, .. }
-        | WalRecord::FreeListState { lsn: l, .. } => *l = lsn,
+        | WalRecord::FreeListState { lsn: l, .. }
+        | WalRecord::PrivateWrite { lsn: l, .. } => *l = lsn,
     }
 }
 

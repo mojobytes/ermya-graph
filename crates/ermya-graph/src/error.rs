@@ -4,12 +4,12 @@ use std::fmt;
 
 /// Unique identifier for nodes.
 #[repr(transparent)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct NodeId(pub(crate) u64);
 
 /// Unique identifier for edges.
 #[repr(transparent)]
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct EdgeId(pub(crate) u64);
 
 impl NodeId {
@@ -63,6 +63,12 @@ impl fmt::Display for EdgeId {
 /// All errors produced by `ErmyaGraph`.
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
+    #[error("private extension storage error: {0}")]
+    PrivateStorage(String),
+    #[error("secondary index error: {0}")]
+    SecondaryIndex(String),
+    #[error("transaction write conflict; retry in a new transaction")]
+    WriteConflict,
     #[error("node not found: {0}")]
     NodeNotFound(NodeId),
 
@@ -87,6 +93,13 @@ pub enum Error {
         page_id: u32,
         expected: u32,
         actual: u32,
+    },
+
+    #[error("missing property blob for {entity_kind} {entity_id} in overflow page {page_id}")]
+    MissingPropertyBlob {
+        entity_kind: &'static str,
+        entity_id: u64,
+        page_id: u32,
     },
 
     #[error("buffer pool exhausted: all pages are pinned")]

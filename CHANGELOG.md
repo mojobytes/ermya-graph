@@ -5,6 +5,48 @@ based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.14.1] - 2026-12-19
+
+### Added
+
+- Added a public secondary index extension API with registration, transactional
+  lookup and WAL recovery support.
+- Added an external example crate and regression tests for index lifecycle,
+  transactions, persistence and recovery.
+- Added per-database private extension records with transaction, WAL, backup
+  and restore support. Bolt queries cannot access these records.
+- Added an extension listener hook that receives the server authentication and
+  database registry contracts, reports readiness and drains on shutdown.
+
+### Fixed
+
+- Corrected the GQL statement size assertion after the MATCH mutation WHERE
+  extension.
+
+## [0.13.4] - 2026-11-16
+
+- Preserve committed MVCC versions through checkpoints, failed flushes and shutdown.
+- Preserve old-reader property blobs and reject inconsistent free-list references.
+- Rebuild label indexes after WAL recovery and retain sparse record IDs on reopen.
+- Report missing property blobs and propagate shutdown persistence errors.
+- Add bounded offline recovery with provenance and explicit historical-data decisions.
+- Test acknowledged writes across graceful shutdown, process death and repeated reopen.
+
+## [0.13.3] - 2026-11-16
+
+- Bind and authorize databases on Bolt BEGIN, including the Community default.
+- Support parameters in node and relationship MATCH property maps for reads and mutations.
+- Reject database switches during transactions and preserve rollback state.
+- Test official sync/async drivers and Python 3.15.2 in CI.
+
+## [0.13.2] - 2026-11-16
+
+- Enforce UNIQUE and write/write conflicts atomically at transaction commit.
+- Fix MVCC deletion before materialization and historical-index vacuum cleanup.
+- Return explicit Bolt constraint/conflict errors and release rejected transactions.
+- Update TLS dependencies and add official-driver concurrency regressions.
+- Provide a versioned Community container build with source revision metadata.
+
 ## [0.13.1] - 2026-08-23
 
 ### Changed
@@ -33,6 +75,10 @@ based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Added Rust, Python, security-audit and container CI gates.
 - Added reproducible Python wheel builds and tagged GitHub release automation.
 
-[Unreleased]: https://github.com/mojobytes/ermya-graph/compare/v0.13.1...HEAD
+[Unreleased]: https://github.com/mojobytes/ermya-graph/compare/v0.14.1...HEAD
+[0.14.1]: https://github.com/mojobytes/ermya-graph/compare/v0.13.1...v0.14.1
+[0.13.4]: https://github.com/mojobytes/ermya-graph/compare/v0.13.3...v0.13.4
+[0.13.3]: https://github.com/mojobytes/ermya-graph/compare/v0.13.2...v0.13.3
+[0.13.2]: https://github.com/mojobytes/ermya-graph/compare/v0.13.1...v0.13.2
 [0.13.1]: https://github.com/mojobytes/ermya-graph/compare/v0.13.0...v0.13.1
 [0.13.0]: https://github.com/mojobytes/ermya-graph/releases/tag/v0.13.0

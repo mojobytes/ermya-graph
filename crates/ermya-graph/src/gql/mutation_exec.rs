@@ -1200,6 +1200,7 @@ mod tests {
         let stmt = MutationStatement {
             unwind_clause: None,
             match_clause: None,
+            where_clause: None,
             mutation: crate::gql::MutationClause::Delete(crate::gql::DeleteClause {
                 detach: false,
                 vars: vec!["n".into()],

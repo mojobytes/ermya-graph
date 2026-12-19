@@ -67,6 +67,8 @@ pub const ENGINE_BATCH_LIMIT_PREFIX: &str = "__TG_BATCH_LIMIT__: ";
 /// `map_txn_error` path cannot produce this variant.
 pub const ENGINE_TXN_MEMORY_CAP_PREFIX: &str = "__TG_TXN_MEMORY_CAP__: ";
 
+pub const ENGINE_WRITE_CONFLICT_PREFIX: &str = "__TG_WRITE_CONFLICT__: ";
+
 /// Sentinel prefix used when a node could not be deleted because it still had
 /// relationships and the query omitted `DETACH`
 /// (`ermya_graph::Error::DeleteConnectedNode`). The Bolt handler matches this
@@ -91,7 +93,9 @@ pub const ENGINE_APPEND_ONLY_IN_TXN_PREFIX: &str = "__TG_APPEND_ONLY_IN_TXN__: "
 // The cost is negligible: `Error` is an enum, not a heavyweight struct.
 #[allow(clippy::needless_pass_by_value)]
 pub(crate) fn engine_err_to_string(e: ermya_graph::Error) -> String {
-    if matches!(e, ermya_graph::Error::QuotaExceeded { .. }) {
+    if matches!(e, ermya_graph::Error::WriteConflict) {
+        format!("{ENGINE_WRITE_CONFLICT_PREFIX}{e}")
+    } else if matches!(e, ermya_graph::Error::QuotaExceeded { .. }) {
         format!("{ENGINE_QUOTA_EXCEEDED_PREFIX}{e}")
     } else if matches!(e, ermya_graph::Error::ConstraintViolation { .. }) {
         format!("{ENGINE_CONSTRAINT_VIOLATED_PREFIX}{e}")
@@ -677,7 +681,13 @@ pub(crate) fn execute_match_mutation(
         let graph = shared
             .read()
             .map_err(|_| "graph lock poisoned".to_owned())?;
-        gql::compile_match_rows(&*graph, match_clause, deadline).map_err(engine_err_to_string)?
+        gql::compile_match_rows_for_mutation(
+            &*graph,
+            match_clause,
+            mutation.where_clause.as_ref(),
+            deadline,
+        )
+        .map_err(engine_err_to_string)?
     };
 
     if rows.is_empty() {
@@ -716,7 +726,13 @@ fn execute_match_mutation_in_txn(
             .read()
             .map_err(|_| "graph lock poisoned".to_owned())?;
         let view = gql::TxnReadView::new(&graph, txn_id);
-        gql::compile_match_rows(&view, match_clause, deadline).map_err(engine_err_to_string)?
+        gql::compile_match_rows_for_mutation(
+            &view,
+            match_clause,
+            mutation.where_clause.as_ref(),
+            deadline,
+        )
+        .map_err(engine_err_to_string)?
     };
 
     if rows.is_empty() {
@@ -979,6 +995,68 @@ mod tests {
             .unwrap()
             .add_node("Person", props)
             .unwrap();
+    }
+
+    #[test]
+    fn parameterized_match_where_set_only_updates_the_matched_node() {
+        let accessor = make_accessor();
+        add_person(&accessor, "Alice");
+        add_person(&accessor, "Bob");
+        let mut statement = GqlStatement::Mutation(parse_mutation(
+            "MATCH (n:Person) WHERE n.name = $name SET n.status = 'active'",
+        ));
+        let params = HashMap::from([("name".to_owned(), GqlValue::Str("Alice".to_owned()))]);
+        gql::param_substitution::apply(&mut statement, &params).unwrap();
+        let GqlStatement::Mutation(mutation) = statement else {
+            unreachable!("constructed a mutation statement");
+        };
+        let alice_id = find_person(&accessor, "Alice");
+        let bob_id = find_person(&accessor, "Bob");
+
+        let (_rows, stats) = accessor.execute_mutation(&mutation, params, None).unwrap();
+        assert_eq!(stats.properties_set, 1);
+
+        let graph = accessor.graph.read().unwrap();
+        let alice = graph.node(alice_id).unwrap();
+        let bob = graph.node(bob_id).unwrap();
+        assert_eq!(
+            alice.properties().get("status"),
+            Some(&Property::String("active".into()))
+        );
+        assert!(!bob.properties().contains_key("status"));
+    }
+
+    #[test]
+    fn parameterized_match_where_set_only_updates_the_matched_node_in_a_transaction() {
+        let accessor = make_mvcc_accessor();
+        add_person(&accessor, "Alice");
+        add_person(&accessor, "Bob");
+        let mut statement = GqlStatement::Mutation(parse_mutation(
+            "MATCH (n:Person) WHERE n.name = $name SET n.status = 'active'",
+        ));
+        let params = HashMap::from([("name".to_owned(), GqlValue::Str("Alice".to_owned()))]);
+        gql::param_substitution::apply(&mut statement, &params).unwrap();
+        let GqlStatement::Mutation(mutation) = statement else {
+            unreachable!("constructed a mutation statement");
+        };
+        let alice_id = find_person(&accessor, "Alice");
+        let bob_id = find_person(&accessor, "Bob");
+        let txn_id = accessor.begin_txn().unwrap();
+
+        let (_rows, stats) = accessor
+            .execute_mutation_in_txn(txn_id, &mutation, params, None)
+            .unwrap();
+        assert_eq!(stats.properties_set, 1);
+        accessor.commit_txn(txn_id).unwrap();
+
+        let graph = accessor.graph.read().unwrap();
+        let alice = graph.node(alice_id).unwrap();
+        let bob = graph.node(bob_id).unwrap();
+        assert_eq!(
+            alice.properties().get("status"),
+            Some(&Property::String("active".into()))
+        );
+        assert!(!bob.properties().contains_key("status"));
     }
 
     /// Returns the `NodeId` of the Person node whose `name` property equals `name`.
