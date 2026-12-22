@@ -30,6 +30,8 @@ use crate::storage::memory::MemoryBackend;
 use crate::storage::page::{PAGE_HEADER_SIZE, PageHeader, PageType, finalize_page, magic};
 use crate::wal::record::WalRecord;
 
+#[cfg(test)]
+mod private_gc_tests;
 mod storage_validation;
 mod transaction_validation;
 
