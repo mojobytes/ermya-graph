@@ -86,12 +86,22 @@ fn private_crash_child() {
     graph.enable_mvcc();
     let owner = graph.register_private_namespace("example.catalog").unwrap();
     let txn = graph.begin_txn().unwrap();
-    graph
-        .add_node_in_txn(txn, "Asset", props! { "name" => "pump" })
-        .unwrap();
-    graph
-        .private_put_in_txn(txn, &owner, b"asset-1", b"verified")
-        .unwrap();
+    if std::env::var_os("ERMYA_PRIVATE_CRASH_DELETE").is_some() {
+        assert_eq!(
+            graph.private_get(&owner, b"asset-1").unwrap(),
+            Some(b"verified".to_vec())
+        );
+        graph
+            .private_delete_in_txn(txn, &owner, b"asset-1")
+            .unwrap();
+    } else {
+        graph
+            .add_node_in_txn(txn, "Asset", props! { "name" => "pump" })
+            .unwrap();
+        graph
+            .private_put_in_txn(txn, &owner, b"asset-1", b"verified")
+            .unwrap();
+    }
     if stage == "after_commit" {
         graph.commit_txn(txn).unwrap();
     }
@@ -108,6 +118,7 @@ fn crash_recovery_keeps_private_and_public_writes_atomic() {
             .arg("private_crash_child")
             .env("ERMYA_PRIVATE_CRASH_DB", dir.path())
             .env("ERMYA_PRIVATE_CRASH_STAGE", stage)
+            .env_remove("ERMYA_PRIVATE_CRASH_DELETE")
             .status()
             .unwrap();
         assert!(status.success(), "child failed at {stage}");
@@ -120,6 +131,74 @@ fn crash_recovery_keeps_private_and_public_writes_atomic() {
             "private state at {stage}"
         );
     }
+}
+
+#[test]
+fn crash_recovery_replays_committed_private_delete() {
+    let executable = std::env::current_exe().unwrap();
+    for (stage, expected) in [
+        ("before_commit", Some(b"verified".to_vec())),
+        ("after_commit", None),
+    ] {
+        let dir = tempfile::tempdir().unwrap();
+        {
+            let mut graph = Graph::open(dir.path(), &GraphConfig::default()).unwrap();
+            graph.enable_mvcc();
+            let owner = graph.register_private_namespace("example.catalog").unwrap();
+            let seed = graph.begin_txn().unwrap();
+            graph
+                .private_put_in_txn(seed, &owner, b"asset-1", b"verified")
+                .unwrap();
+            graph.commit_txn(seed).unwrap();
+            graph.flush().unwrap();
+        }
+
+        let status = std::process::Command::new(&executable)
+            .arg("--exact")
+            .arg("private_crash_child")
+            .env("ERMYA_PRIVATE_CRASH_DB", dir.path())
+            .env("ERMYA_PRIVATE_CRASH_STAGE", stage)
+            .env("ERMYA_PRIVATE_CRASH_DELETE", "1")
+            .status()
+            .unwrap();
+        assert!(status.success(), "child failed at {stage}");
+
+        let mut graph = Graph::open(dir.path(), &GraphConfig::default()).unwrap();
+        let owner = graph.register_private_namespace("example.catalog").unwrap();
+        assert_eq!(graph.private_get(&owner, b"asset-1").unwrap(), expected);
+    }
+}
+
+#[test]
+fn private_delete_preserves_older_snapshot() {
+    let mut graph = Graph::new();
+    graph.enable_mvcc();
+    let owner = graph.register_private_namespace("example.catalog").unwrap();
+    let seed = graph.begin_txn().unwrap();
+    graph
+        .private_put_in_txn(seed, &owner, b"asset-1", b"verified")
+        .unwrap();
+    graph.commit_txn(seed).unwrap();
+
+    let older = graph.begin_txn().unwrap();
+    let writer = graph.begin_txn().unwrap();
+    graph
+        .private_delete_in_txn(writer, &owner, b"asset-1")
+        .unwrap();
+    graph.commit_txn(writer).unwrap();
+    let newer = graph.begin_txn().unwrap();
+
+    assert_eq!(
+        graph.private_get_in_txn(older, &owner, b"asset-1").unwrap(),
+        Some(b"verified".to_vec())
+    );
+    assert_eq!(
+        graph.private_get_in_txn(newer, &owner, b"asset-1").unwrap(),
+        None
+    );
+    graph.rollback_txn(newer).unwrap();
+    graph.commit_txn(older).unwrap();
+    assert_eq!(graph.private_get(&owner, b"asset-1").unwrap(), None);
 }
 
 #[test]
