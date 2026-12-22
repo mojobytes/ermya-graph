@@ -5,6 +5,15 @@ based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.14.2]
+
+### Fixed
+
+- Avoid scanning private extension records on commits with no versions eligible
+  for reclamation, including empty commits and public graph mutations. Reclaim
+  eligible private versions by candidate key while preserving snapshot
+  visibility, write conflicts, and WAL recovery. ([#27](https://github.com/mojobytes/ermya-graph/issues/27))
+
 ## [0.14.1] - 2026-12-19
 
 ### Added
@@ -75,7 +84,8 @@ based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Added Rust, Python, security-audit and container CI gates.
 - Added reproducible Python wheel builds and tagged GitHub release automation.
 
-[Unreleased]: https://github.com/mojobytes/ermya-graph/compare/v0.14.1...HEAD
+[Unreleased]: https://github.com/mojobytes/ermya-graph/compare/v0.14.2...HEAD
+[0.14.2]: https://github.com/mojobytes/ermya-graph/compare/v0.14.1...v0.14.2
 [0.14.1]: https://github.com/mojobytes/ermya-graph/compare/v0.13.1...v0.14.1
 [0.13.4]: https://github.com/mojobytes/ermya-graph/compare/v0.13.3...v0.13.4
 [0.13.3]: https://github.com/mojobytes/ermya-graph/compare/v0.13.2...v0.13.3

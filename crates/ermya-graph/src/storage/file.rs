@@ -1733,6 +1733,61 @@ mod tests {
     }
 
     #[test]
+    fn recover_from_wal_applies_private_delete_only_with_commit() {
+        const NAMESPACE: &str = "example.catalog";
+        const KEY: &[u8] = b"asset-1";
+        const VALUE: &[u8] = b"verified";
+        const DELETE_TXN: u64 = 2;
+
+        for committed in [false, true] {
+            let tmp = TempDir::new().unwrap();
+            let config = test_config();
+            {
+                let mut graph = crate::Graph::open(tmp.path(), &config).unwrap();
+                graph.enable_mvcc();
+                let owner = graph.register_private_namespace(NAMESPACE).unwrap();
+                let seed = graph.begin_txn().unwrap();
+                graph.private_put_in_txn(seed, &owner, KEY, VALUE).unwrap();
+                graph.commit_txn(seed).unwrap();
+                graph.flush().unwrap();
+            }
+            let wal_path = tmp.path().join("wal.log");
+            {
+                let mut wal = WalWriter::open(&wal_path).unwrap();
+                wal.append(WalRecord::Begin {
+                    lsn: 0,
+                    txn_id: DELETE_TXN,
+                })
+                .unwrap();
+                wal.append(WalRecord::PrivateWrite {
+                    lsn: 0,
+                    namespace: NAMESPACE.to_owned(),
+                    key: KEY.to_vec(),
+                    value: None,
+                    txn_id: DELETE_TXN,
+                })
+                .unwrap();
+                if committed {
+                    wal.append(WalRecord::Commit {
+                        lsn: 0,
+                        txn_id: DELETE_TXN,
+                    })
+                    .unwrap();
+                }
+                wal.sync().unwrap();
+            }
+
+            let mut graph = crate::Graph::open(tmp.path(), &config).unwrap();
+            let owner = graph.register_private_namespace(NAMESPACE).unwrap();
+            assert_eq!(
+                graph.private_get(&owner, KEY).unwrap().as_deref(),
+                (!committed).then_some(VALUE),
+                "recovery of persisted private delete redo with Commit present={committed}"
+            );
+        }
+    }
+
+    #[test]
     fn recover_from_wal_replays_committed_txn_writes() {
         let tmp = TempDir::new().unwrap();
         let dir = tmp.path();
