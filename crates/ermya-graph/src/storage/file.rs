@@ -155,6 +155,21 @@ impl FileBackend {
             read_meta(&meta_path)?
         };
 
+        if meta.requires_extended_schema() {
+            let staged = dir.join("schema.bin.pending");
+            let schema = dir.join("schema.bin");
+            if staged.try_exists()? {
+                crate::schema::codec::deserialize_for_open(&fs::read(&staged)?, true)?;
+                let directory = File::open(&dir)?;
+                directory.sync_all()?;
+                fs::rename(staged, &schema)?;
+                directory.sync_all()?;
+            }
+            if !schema.try_exists()? {
+                return Err(Error::CorruptIndex("required schema.bin is missing"));
+            }
+        }
+
         let private_path = dir.join("private.bin");
         if meta.has_private_storage() && !private_path.exists() {
             return Err(Error::PrivateStorage(
@@ -169,6 +184,11 @@ impl FileBackend {
 
         // WAL recovery: replay any un-checkpointed records before normal open.
         let wal_path = dir.join("wal.log");
+        if meta.requires_extended_schema() && !config.wal_enabled && has_wal_data(&dir)? {
+            return Err(Error::CorruptIndex(
+                "required WAL replay is disabled for this graph",
+            ));
+        }
         let needs_truncate = if config.wal_enabled && wal_path.exists() {
             Self::recover_from_wal(&wal_path, &pool, &mut meta, &mut private_store, &dir)? > 0
         } else {
@@ -892,7 +912,7 @@ impl StorageBackend for FileBackend {
 
     fn read_schema_bytes(&mut self) -> Result<Option<Vec<u8>>> {
         let path = self.dir.join("schema.bin");
-        if !path.exists() {
+        if !path.try_exists()? {
             return Ok(None);
         }
         let data = fs::read(&path)?;
@@ -918,6 +938,56 @@ impl StorageBackend for FileBackend {
         let dir_file = File::open(&self.dir)?;
         dir_file.sync_all()?;
 
+        Ok(())
+    }
+
+    fn persistent_schema(&self) -> bool {
+        true
+    }
+
+    fn sync_schema_dependencies(&mut self) -> Result<()> {
+        self.wal_sync()?;
+        self.flush()?;
+        for data_file in crate::storage::backend::ALL_DATA_FILES {
+            open_data_file(&self.dir, data_file.file_name())?.sync_all()?;
+        }
+        Ok(())
+    }
+
+    fn write_extended_schema_bytes(&mut self, data: &[u8]) -> Result<()> {
+        let pending = self.dir.join("schema.bin.pending");
+        if self.meta.requires_extended_schema() && !pending.try_exists()? {
+            return self.write_schema_bytes(data);
+        }
+
+        // Keep the staged catalog recoverable until the version gate is durable.
+        let temporary = self.dir.join("schema.bin.tmp");
+        let mut file = File::create(&temporary)?;
+        file.write_all(data)?;
+        file.sync_all()?;
+        drop(file);
+        fs::rename(temporary, &pending)?;
+        let directory = File::open(&self.dir)?;
+        directory.sync_all()?;
+
+        if !self.meta.requires_extended_schema() {
+            let mut required = self.meta.clone();
+            required.require_extended_schema();
+            let temporary_meta = self.dir.join("graph.meta.tmp");
+            write_meta(&temporary_meta, &required)?;
+            #[cfg(test)]
+            test_faults::hit(test_faults::Point::BeforeSchemaMetaRename)?;
+            fs::rename(temporary_meta, self.dir.join("graph.meta"))?;
+            self.meta = required;
+            #[cfg(test)]
+            test_faults::hit(test_faults::Point::AfterSchemaMetaRename)?;
+            directory.sync_all()?;
+        }
+
+        fs::rename(pending, self.dir.join("schema.bin"))?;
+        #[cfg(test)]
+        test_faults::hit(test_faults::Point::AfterSchemaRename)?;
+        directory.sync_all()?;
         Ok(())
     }
 
@@ -1058,8 +1128,60 @@ fn open_data_file(dir: &Path, name: &str) -> Result<File> {
 fn read_meta(path: &Path) -> Result<GraphMeta> {
     let mut file = File::open(path)?;
     let mut buf = [0u8; PAGE_SIZE];
-    file.read_exact(&mut buf)?;
+    if let Err(error) = file.read_exact(&mut buf) {
+        if error.kind() == std::io::ErrorKind::UnexpectedEof {
+            return Err(Error::CorruptIndex("graph.meta is truncated"));
+        }
+        return Err(error.into());
+    }
     GraphMeta::deserialize(&buf)
+}
+
+#[derive(Clone, Copy)]
+pub enum SchemaValidation {
+    Live,
+    Snapshot,
+}
+
+/// A v5 snapshot must carry the finalized catalog. A live store may still
+/// need to publish its staged catalog or replay WAL on open.
+pub fn validate_schema_files(dir: &Path, mode: SchemaValidation) -> Result<()> {
+    #[cfg(test)]
+    test_faults::hit(test_faults::Point::SnapshotMetaRead)?;
+    let required = read_meta(&dir.join("graph.meta"))?.requires_extended_schema();
+    let mut path = dir.join("schema.bin");
+    if required {
+        let staged = dir.join("schema.bin.pending");
+        match mode {
+            SchemaValidation::Live if staged.try_exists()? => path = staged,
+            SchemaValidation::Snapshot => {
+                if staged.try_exists()? {
+                    return Err(Error::CorruptIndex(
+                        "required schema.bin is still being activated",
+                    ));
+                }
+                if has_wal_data(dir)? {
+                    return Err(Error::Backup("snapshot requires a checkpointed WAL".into()));
+                }
+            }
+            SchemaValidation::Live => {}
+        }
+        if !path.try_exists()? {
+            return Err(Error::CorruptIndex("required schema.bin is missing"));
+        }
+    }
+    if path.try_exists()? {
+        crate::schema::codec::deserialize_for_open(&fs::read(path)?, required)?;
+    }
+    Ok(())
+}
+
+fn has_wal_data(dir: &Path) -> Result<bool> {
+    match fs::metadata(dir.join("wal.log")) {
+        Ok(metadata) => Ok(metadata.len() != 0),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(error) => Err(error.into()),
+    }
 }
 
 fn write_meta(path: &Path, meta: &GraphMeta) -> Result<()> {

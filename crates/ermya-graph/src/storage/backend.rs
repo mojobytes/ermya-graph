@@ -132,6 +132,21 @@ pub trait StorageBackend: Send + Sync {
         Ok(())
     }
 
+    /// Whether schema declarations outlive the graph instance.
+    fn persistent_schema(&self) -> bool {
+        false
+    }
+
+    /// Makes graph data durable before activating a rule validated against it.
+    fn sync_schema_dependencies(&mut self) -> Result<()> {
+        Ok(())
+    }
+
+    /// Writes a catalog containing extended rules and makes it required on reopen.
+    fn write_extended_schema_bytes(&mut self, _data: &[u8]) -> Result<()> {
+        Ok(())
+    }
+
     /// Persists the private extension store before its WAL can be truncated.
     fn write_private_bytes(&mut self, _data: &[u8]) -> Result<()> {
         Ok(())

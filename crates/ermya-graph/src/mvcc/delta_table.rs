@@ -132,6 +132,17 @@ impl DeltaTable {
             .sum()
     }
 
+    /// Returns whether any committed version has yet to reach its data page.
+    pub fn has_committed_versions(&self) -> bool {
+        self.shards.iter().any(|shard| {
+            shard
+                .read()
+                .expect("delta table shard lock poisoned")
+                .values()
+                .any(|chain| chain.iter().any(|delta| delta.commit_ts().is_some()))
+        })
+    }
+
     /// Snapshot safe chains; retain them until materialization succeeds.
     pub(crate) fn vacuumable(&self, watermark: Option<u64>) -> Vec<VacuumedChain> {
         let mut out = Vec::new();

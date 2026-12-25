@@ -3,7 +3,8 @@ mod common;
 use ermya_graph::{Properties, Property};
 use ermya_graph_protocol::PackStreamValue;
 use ermya_graph_protocol::bolt_frame::{BoltChunkedReader, BoltChunkedWriter};
-use ermya_graph_protocol::bolt_message::{BoltRequest, BoltResponse};
+use ermya_graph_protocol::bolt_message::{BoltDict, BoltRequest, BoltResponse};
+use ermya_graph_protocol::packstream::markers::TAG_RELATIONSHIP;
 use ermya_graph_server::auth::NoAuthProvider;
 use std::sync::Arc;
 use tokio::io::{DuplexStream, ReadHalf, WriteHalf};
@@ -14,12 +15,20 @@ struct Client {
 }
 
 impl Client {
+    async fn expect_success(&mut self, request: BoltRequest) {
+        let response = self.send(request).await;
+        assert!(
+            matches!(response, BoltResponse::Success { .. }),
+            "{response:?}"
+        );
+    }
+
     async fn send(&mut self, request: BoltRequest) -> BoltResponse {
         common::bolt_send(&mut self.writer, &request).await;
         common::bolt_recv(&mut self.reader).await
     }
 
-    async fn run(&mut self, query: &str) {
+    async fn run(&mut self, query: &str) -> (Vec<Vec<PackStreamValue>>, BoltDict) {
         let response = self
             .send(BoltRequest::Run {
                 query: query.into(),
@@ -35,13 +44,15 @@ impl Client {
             "{response:?}"
         );
         let mut response = self.send(BoltRequest::Pull { extra: vec![] }).await;
-        while matches!(response, BoltResponse::Record { .. }) {
+        let mut rows = Vec::new();
+        while let BoltResponse::Record { fields } = response {
+            rows.push(fields);
             response = common::bolt_recv(&mut self.reader).await;
         }
-        assert!(
-            matches!(response, BoltResponse::Success { .. }),
-            "{response:?}"
-        );
+        let BoltResponse::Success { metadata } = response else {
+            panic!("expected query completion: {response:?}");
+        };
+        (rows, metadata)
     }
 }
 
@@ -151,6 +162,132 @@ async fn conflict_commit_has_transient_code() {
 #[tokio::test]
 async fn rejected_commit_reset_releases_engine_transaction() {
     rejected_commit(true, false).await;
+}
+
+#[tokio::test]
+async fn overlapping_transactions_keep_parallel_edges_for_unconstrained_type() {
+    overlapping_relationship_creates(false).await;
+}
+
+#[tokio::test]
+async fn overlapping_transactions_retry_to_same_relationship_for_unique_type() {
+    overlapping_relationship_creates(true).await;
+}
+
+async fn overlapping_relationship_creates(unique: bool) {
+    const CREATE: &str = "MATCH (p:Person {id:'x'}), (r:OrganizationRole {org:'A',code:'site'}) CREATE (p)-[:ELIGIBLE_FOR {author:'first',created_at:10}]->(r)";
+    const RETRY: &str = "MATCH (p:Person {id:'x'}), (r:OrganizationRole {org:'A',code:'site'}) CREATE (p)-[:ELIGIBLE_FOR {author:'second',created_at:20}]->(r)";
+    const READ: &str = "MATCH (p:Person)-[e:ELIGIBLE_FOR]->(r:OrganizationRole) RETURN e";
+
+    let (registry, _dir) = common::single_db_registry().await;
+    let graph = registry
+        .acquire(common::DEFAULT_TEST_DB, "test")
+        .await
+        .unwrap()
+        .graph();
+    if unique {
+        let mut graph = graph.write().unwrap();
+        graph.declare_unique_edge_type("ELIGIBLE_FOR").unwrap();
+        graph
+            .declare_composite_node_key("OrganizationRole", &["org", "code"])
+            .unwrap();
+    }
+    let auth = Arc::new(NoAuthProvider);
+    let (writer, reader, _first_shutdown) =
+        common::spawn_single_db_handler(Arc::clone(&auth), Arc::clone(&registry)).await;
+    let mut first = Client { writer, reader };
+    let (writer, reader, _second_shutdown) = common::spawn_single_db_handler(auth, registry).await;
+    let mut second = Client { writer, reader };
+
+    for client in [&mut first, &mut second] {
+        client
+            .expect_success(BoltRequest::Hello { extra: vec![] })
+            .await;
+        client.run("RETURN 1 AS selected").await;
+    }
+    first.run("MERGE (p:Person {id:'x'})").await;
+    first
+        .run("MERGE (r:OrganizationRole {org:'A',code:'site'})")
+        .await;
+
+    for (client, query) in [(&mut first, CREATE), (&mut second, RETRY)] {
+        client
+            .expect_success(BoltRequest::Begin { extra: vec![] })
+            .await;
+        client.run(query).await;
+    }
+    first.expect_success(BoltRequest::Commit).await;
+    let response = second.send(BoltRequest::Commit).await;
+    if unique {
+        expect_failure(response, "Neo.TransientError.Transaction.Outdated");
+        second.expect_success(BoltRequest::Reset).await;
+        let (original, _) = first.run(READ).await;
+        assert_eq!(original.len(), 1);
+        assert!(matches!(
+            original[0].as_slice(),
+            [PackStreamValue::Struct {
+                tag: TAG_RELATIONSHIP,
+                ..
+            }]
+        ));
+        second
+            .expect_success(BoltRequest::Begin { extra: vec![] })
+            .await;
+        let (_, metadata) = second.run(RETRY).await;
+        assert!(metadata.contains(&(
+            "stats".into(),
+            PackStreamValue::Dict(vec![(
+                "contains-updates".into(),
+                PackStreamValue::Bool(false)
+            ),])
+        )));
+        assert_eq!(second.run(READ).await.0, original);
+        second.expect_success(BoltRequest::Commit).await;
+        overlapping_composite_creates(&mut first, &mut second).await;
+    } else {
+        assert!(matches!(response, BoltResponse::Success { .. }));
+    }
+
+    let graph = graph.read().unwrap();
+    let source = graph.nodes_by_label("Person")[0];
+    let target =
+        graph.nodes_by_label_and_property("OrganizationRole", "org", &Property::String("A".into()))
+            [0];
+    let edges = graph.edges_between(source, target, "ELIGIBLE_FOR").unwrap();
+    assert_eq!(edges.len(), if unique { 1 } else { 2 });
+    if unique {
+        assert_eq!(graph.nodes_by_label("OrganizationRole").len(), 2);
+        assert_eq!(
+            edges[0].properties(),
+            &ermya_graph::props! { "author" => "first", "created_at" => 10_i64 }
+        );
+    }
+}
+
+async fn overlapping_composite_creates(first: &mut Client, second: &mut Client) {
+    for client in [&mut *first, &mut *second] {
+        client
+            .expect_success(BoltRequest::Begin { extra: vec![] })
+            .await;
+        client
+            .run("MERGE (r:OrganizationRole {org:'B',code:'site'})")
+            .await;
+    }
+    first.expect_success(BoltRequest::Commit).await;
+    expect_failure(
+        second.send(BoltRequest::Commit).await,
+        "Neo.ClientError.Schema.ConstraintValidationFailed",
+    );
+}
+
+fn expect_failure(response: BoltResponse, code: &str) {
+    let BoltResponse::Failure { metadata } = response else {
+        panic!("expected failure: {response:?}");
+    };
+    assert!(
+        metadata.contains(&("code".into(), PackStreamValue::String(code.into()))),
+        "{metadata:?}"
+    );
 }
 
 #[tokio::test]

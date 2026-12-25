@@ -5,6 +5,23 @@ based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-25
+
+### Added
+
+- Add opt-in uniqueness for directed relationship tuples. Retries reuse the
+  relationship ID and original properties. Concurrent explicit transactions
+  report a conflict to the losing writer, which can retry in a fresh transaction.
+- Add composite node keys per label, with checks on writes and at commit.
+  Both rules are configured through the embedded Rust API.
+
+### Compatibility
+
+- Activating either rule in a file-backed graph upgrades `graph.meta` to v5 and
+  requires `schema.bin` v2. Earlier binaries cannot open upgraded graphs.
+  Physical snapshots of upgraded graphs require the catalog and a checkpointed
+  WAL. ([#30](https://github.com/mojobytes/ermya-graph/issues/30))
+
 ## [0.14.2]
 
 ### Fixed
@@ -84,7 +101,8 @@ based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Added Rust, Python, security-audit and container CI gates.
 - Added reproducible Python wheel builds and tagged GitHub release automation.
 
-[Unreleased]: https://github.com/mojobytes/ermya-graph/compare/v0.14.2...HEAD
+[Unreleased]: https://github.com/mojobytes/ermya-graph/compare/v0.15.0...HEAD
+[0.15.0]: https://github.com/mojobytes/ermya-graph/compare/v0.14.2...v0.15.0
 [0.14.2]: https://github.com/mojobytes/ermya-graph/compare/v0.14.1...v0.14.2
 [0.14.1]: https://github.com/mojobytes/ermya-graph/compare/v0.13.1...v0.14.1
 [0.13.4]: https://github.com/mojobytes/ermya-graph/compare/v0.13.3...v0.13.4

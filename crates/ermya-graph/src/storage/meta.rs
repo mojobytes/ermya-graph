@@ -38,6 +38,7 @@ use crate::storage::page::{
 ///   Each file also holds one free page directly in metadata, so that releasing
 ///   and immediately reallocating a single page costs no directory page at all.
 const META_VERSION: u16 = 4;
+const EXTENDED_SCHEMA_META_VERSION: u16 = 5;
 
 /// Sentinel for "this file has no free-directory pages".
 ///
@@ -109,6 +110,7 @@ pub struct GraphMeta {
     /// single id here makes that case cost nothing, and the directory is only
     /// built once a second page needs recording.
     free_spare_pages: [u32; ALL_DATA_FILES.len()],
+    requires_extended_schema: bool,
 }
 
 impl GraphMeta {
@@ -130,6 +132,7 @@ impl GraphMeta {
             free_directory_heads: [FREE_DIRECTORY_EMPTY; ALL_DATA_FILES.len()],
             free_page_counts: [0; ALL_DATA_FILES.len()],
             free_spare_pages: [FREE_SPARE_EMPTY; ALL_DATA_FILES.len()],
+            requires_extended_schema: false,
         }
     }
 
@@ -194,10 +197,18 @@ impl GraphMeta {
         self.flags |= 2;
     }
 
+    pub(crate) const fn requires_extended_schema(&self) -> bool {
+        self.requires_extended_schema
+    }
+
+    pub(crate) const fn require_extended_schema(&mut self) {
+        self.requires_extended_schema = true;
+    }
+
     /// Serializes this `GraphMeta` into a 4KB page buffer.
     ///
     /// Layout (all little-endian):
-    /// - `[0..16]`: page header (magic TGMD, version 1, CRC32, `page_type`=0, `slot_count`=0)
+    /// - `[0..16]`: page header (magic TGMD, version 4 or 5, CRC32, `page_type`=0, `slot_count`=0)
     /// - `[16..24]`: `next_node_id`
     /// - `[24..32]`: `next_edge_id`
     /// - `[32..40]`: `node_count`
@@ -252,7 +263,12 @@ impl GraphMeta {
         }
 
         // Finalize header with magic, version, CRC
-        finalize_page(&mut buf, magic::META, META_VERSION, PageType::Meta, 0);
+        let version = if self.requires_extended_schema {
+            EXTENDED_SCHEMA_META_VERSION
+        } else {
+            META_VERSION
+        };
+        finalize_page(&mut buf, magic::META, version, PageType::Meta, 0);
 
         buf
     }
@@ -268,7 +284,7 @@ impl GraphMeta {
 
         // Validate version
         let version = u16::from_le_bytes([buf[4], buf[5]]);
-        if version != META_VERSION {
+        if version != META_VERSION && version != EXTENDED_SCHEMA_META_VERSION {
             return Err(Error::IncompatibleVersion {
                 found: version,
                 expected: META_VERSION,
@@ -339,6 +355,7 @@ impl GraphMeta {
             free_directory_heads,
             free_page_counts,
             free_spare_pages,
+            requires_extended_schema: version == EXTENDED_SCHEMA_META_VERSION,
         })
     }
 }

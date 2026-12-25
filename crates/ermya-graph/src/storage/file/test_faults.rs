@@ -2,6 +2,10 @@ use std::cell::Cell;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Point {
+    BeforeSchemaMetaRename,
+    AfterSchemaMetaRename,
+    AfterSchemaRename,
+    SnapshotMetaRead,
     NodeWrite,
     PagesFlush,
     MetaFlush,
