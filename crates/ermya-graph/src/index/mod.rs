@@ -107,7 +107,7 @@ impl LabelIndex {
 /// bitwise-equal are considered the same key (NaN != NaN is NOT enforced here —
 /// callers should avoid indexing NaN values).
 #[derive(Debug, Clone, Hash, Eq, PartialEq)]
-enum PropertyValueKey {
+pub enum PropertyValueKey {
     String(String),
     I64(i64),
     Bool(bool),

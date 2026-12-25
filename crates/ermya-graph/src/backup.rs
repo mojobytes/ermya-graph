@@ -349,12 +349,27 @@ pub fn restore_db_files_atomic(
 /// required file before the live database is touched, rather than via a partial
 /// copy or a read failure at query time.
 fn validate_snapshot_source(snapshot_dir: &Path) -> std::result::Result<(), RestoreError> {
-    let invalid = |reason: String| Err(RestoreError::SourceInvalid(reason));
-    if !snapshot_dir.is_dir() {
-        return invalid(format!(
-            "snapshot directory does not exist: {}",
-            snapshot_dir.display()
-        ));
+    validate_database_files(
+        snapshot_dir,
+        crate::storage::file::SchemaValidation::Snapshot,
+    )
+    .map_err(|error| RestoreError::SourceInvalid(error.to_string()))
+}
+
+fn validate_database_files(
+    snapshot_dir: &Path,
+    mode: crate::storage::file::SchemaValidation,
+) -> Result<()> {
+    let invalid = |reason: String| Err(Error::Backup(reason));
+    match std::fs::metadata(snapshot_dir) {
+        Ok(metadata) if metadata.is_dir() => {}
+        Err(error) if error.kind() != std::io::ErrorKind::NotFound => return Err(error.into()),
+        Ok(_) | Err(_) => {
+            return invalid(format!(
+                "snapshot directory does not exist: {}",
+                snapshot_dir.display()
+            ));
+        }
     }
     for &name in REQUIRED_FILES {
         let p = snapshot_dir.join(name);
@@ -372,15 +387,16 @@ fn validate_snapshot_source(snapshot_dir: &Path) -> std::result::Result<(), Rest
                     p.display()
                 ));
             }
-            Err(_) => {
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
                 return invalid(format!(
                     "snapshot is not a valid database (missing {name}): {}",
                     snapshot_dir.display()
                 ));
             }
+            Err(error) => return Err(error.into()),
         }
     }
-    Ok(())
+    crate::storage::file::validate_schema_files(snapshot_dir, mode)
 }
 
 /// The backup directory paired with `live_dir`: a sibling carrying a `.bak`
@@ -420,8 +436,8 @@ pub enum ReconcileOutcome {
 ///
 /// # Errors
 ///
-/// [`Error::Io`] if a required rename/remove/`fsync` fails — startup should
-/// surface this rather than continue with an inconsistent directory.
+/// [`Error::Io`] if the live directory cannot be read or an operation fails.
+/// [`Error::IncompatibleVersion`] if a newer reader is needed to classify it.
 pub fn reconcile_restore_artifacts(live_dir: &Path) -> Result<ReconcileOutcome> {
     let bak_dir = bak_dir_for(live_dir);
     let staging = staging_dir_for(live_dir);
@@ -440,7 +456,12 @@ pub fn reconcile_restore_artifacts(live_dir: &Path) -> Result<ReconcileOutcome> 
     }
 
     // A `.bak` exists. Is the live database complete?
-    let live_ok = validate_snapshot_source(live_dir).is_ok();
+    let live_ok =
+        match validate_database_files(live_dir, crate::storage::file::SchemaValidation::Live) {
+            Ok(()) => true,
+            Err(error @ (Error::Io(_) | Error::IncompatibleVersion { .. })) => return Err(error),
+            Err(_) => false,
+        };
     if live_ok {
         // Restore had committed; the `.bak` is residual.
         std::fs::remove_dir_all(&bak_dir)?;
@@ -579,7 +600,7 @@ const REQUIRED_FILES: &[&str] = &[
 ];
 
 /// Files created only when their features are used. `private.bin` is not
-/// rebuildable: `GraphMeta` requires it once private storage was persisted.
+/// rebuildable. Metadata can require it or `schema.bin` once in use.
 const OPTIONAL_FILES: &[&str] = &["label_index.bin", "schema.bin", "private.bin"];
 
 /// Atomically copies the on-disk files of a database from `src_db_dir` to
@@ -613,6 +634,11 @@ pub fn copy_db_files_atomic(src_db_dir: &Path, dest_dir: &Path) -> Result<()> {
             src_db_dir.display()
         )));
     }
+    crate::storage::file::validate_schema_files(
+        src_db_dir,
+        crate::storage::file::SchemaValidation::Snapshot,
+    )
+    .map_err(|error| Error::Backup(error.to_string()))?;
 
     // Copy into a sibling staging directory first, then rename the whole
     // directory into place. The rename is atomic within a filesystem, so a
@@ -698,6 +724,43 @@ fn staging_dir_for(dest_dir: &Path) -> std::path::PathBuf {
 mod tests {
     use super::{RestoreError, copy_db_files_atomic, restore_db_files_atomic};
     use crate::{Graph, GraphConfig};
+
+    #[test]
+    fn reconcile_keeps_both_directories_after_inconclusive_read() {
+        use crate::storage::file::test_faults::{Point, arm};
+
+        let tmp = tempfile::tempdir().unwrap();
+        let live = tmp.path().join("live");
+        let backup = tmp.path().join("live.bak");
+        make_db_with_one_node(&live, "current");
+        make_db_with_one_node(&backup, "previous");
+        arm(Point::SnapshotMetaRead);
+        assert!(matches!(
+            super::reconcile_restore_artifacts(&live),
+            Err(crate::Error::Io(_))
+        ));
+        assert!(live.join("graph.meta").is_file());
+        assert!(backup.join("graph.meta").is_file());
+    }
+
+    #[test]
+    fn reconcile_keeps_both_directories_for_an_unknown_meta_version() {
+        let tmp = tempfile::tempdir().unwrap();
+        let live = tmp.path().join("live");
+        let backup = tmp.path().join("live.bak");
+        make_db_with_one_node(&live, "current");
+        make_db_with_one_node(&backup, "previous");
+        let path = live.join("graph.meta");
+        let mut bytes = std::fs::read(&path).unwrap();
+        bytes[4..6].copy_from_slice(&6_u16.to_le_bytes());
+        std::fs::write(&path, &bytes).unwrap();
+        assert!(matches!(
+            super::reconcile_restore_artifacts(&live),
+            Err(crate::Error::IncompatibleVersion { found: 6, .. })
+        ));
+        assert_eq!(std::fs::read(path).unwrap(), bytes);
+        assert!(backup.join("graph.meta").is_file());
+    }
 
     /// Builds a database directory at `dir` containing a single `Person` node
     /// named `name`, flushed to disk. Returns nothing — the caller reopens

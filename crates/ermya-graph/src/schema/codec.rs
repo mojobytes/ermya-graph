@@ -5,7 +5,7 @@
 //! # Wire format (little-endian)
 //! ```text
 //! magic:       [u8; 4]  = b"TGSC"
-//! version:     u16      = 1
+//! version:     u16      = 1 or 2
 //! _pad:        [u8; 2]  = 0
 //! idx_count:   u32
 //! con_count:   u32
@@ -20,6 +20,14 @@
 //!     label_len:     u16
 //!     label:         [u8; label_len]
 //!     since_node_id: u64   (issue #61; absent in files written before it)
+//! Version 2 always includes the append-only count and boundaries, followed by:
+//!   unique_edge_count: u32
+//!   unique_edge_types: [length-prefixed name; unique_edge_count]
+//!   composite_count: u32
+//!   composite_keys: repeated composite_count times:
+//!     label: length-prefixed name
+//!     property_count: u16
+//!     properties: [length-prefixed name; property_count]
 //! ```
 //!
 //! The `u16` length prefixes here are DELIBERATELY narrower than the `u32`
@@ -38,7 +46,7 @@
 //! appended after the constraint entries and detected by "bytes remain after
 //! the last constraint" — the header carries no total length, so a pre-#43
 //! file simply ends there and the reader declares zero append-only labels.
-//! This keeps [`SCHEMA_VERSION`] at 1: old files open unchanged, and a new
+//! Version 1 files open unchanged, and a version 1
 //! file with no append-only labels omits the block entirely. An empty catalog
 //! (no indexes, no constraints, no append-only labels) serialises to an empty
 //! byte vector (the file is simply not written on flush).
@@ -58,11 +66,13 @@
 //! the rebuild captured every node of a declared label — so upgrading preserves
 //! it rather than silently changing which nodes are exempt.
 
-use super::SchemaCatalog;
+use super::{ExtendedConstraints, SchemaCatalog};
 use crate::error::{Error, Result};
+use std::collections::HashSet;
 
 pub const SCHEMA_MAGIC: [u8; 4] = *b"TGSC";
-pub const SCHEMA_VERSION: u16 = 1;
+const LEGACY_SCHEMA_VERSION: u16 = 1;
+pub const SCHEMA_VERSION: u16 = 2;
 
 /// magic + version + pad + `idx_count` + `con_count`.
 const HEADER_SIZE: usize = 4 + 2 + 2 + 4 + 4;
@@ -75,10 +85,22 @@ const HEADER_SIZE: usize = 4 + 2 + 2 + 4 + 4;
 /// Returns [`Error::RecordTooLarge`] if the entry count exceeds `u32::MAX`
 /// or any label/property exceeds `u16::MAX` bytes.
 pub fn serialize(catalog: &SchemaCatalog) -> Result<Vec<u8>> {
+    serialize_with_constraints(catalog, &ExtendedConstraints::default())
+}
+
+pub(crate) fn serialize_with_constraints(
+    catalog: &SchemaCatalog,
+    extended: &ExtendedConstraints,
+) -> Result<Vec<u8>> {
     let indexes = catalog.indexes();
     let constraints = catalog.constraints();
     let append_only = catalog.append_only_labels();
-    if indexes.is_empty() && constraints.is_empty() && append_only.is_empty() {
+    let has_extended_constraints = !extended.is_empty();
+    if indexes.is_empty()
+        && constraints.is_empty()
+        && append_only.is_empty()
+        && !has_extended_constraints
+    {
         return Ok(Vec::new());
     }
     let idx_count = u32::try_from(indexes.len()).map_err(|_| Error::RecordTooLarge {
@@ -90,7 +112,12 @@ pub fn serialize(catalog: &SchemaCatalog) -> Result<Vec<u8>> {
 
     let mut buf = Vec::with_capacity(HEADER_SIZE + (indexes.len() + constraints.len()) * 32);
     buf.extend_from_slice(&SCHEMA_MAGIC);
-    buf.extend_from_slice(&SCHEMA_VERSION.to_le_bytes());
+    let version = if has_extended_constraints {
+        SCHEMA_VERSION
+    } else {
+        LEGACY_SCHEMA_VERSION
+    };
+    buf.extend_from_slice(&version.to_le_bytes());
     buf.extend_from_slice(&[0u8; 2]); // pad
     buf.extend_from_slice(&idx_count.to_le_bytes());
     buf.extend_from_slice(&con_count.to_le_bytes());
@@ -100,11 +127,8 @@ pub fn serialize(catalog: &SchemaCatalog) -> Result<Vec<u8>> {
     for con in &constraints {
         write_entry(&mut buf, &con.label, &con.prop)?;
     }
-    // Optional append-only block (issue #43 Part A). Only written when there
-    // are labels to record: a catalog with none omits it entirely, so a file
-    // that predates this block and one that simply declares no append-only
-    // labels are byte-identical, and old readers stop at the last constraint.
-    if !append_only.is_empty() {
+    // Version 1 omits the block when empty. Version 2 always includes its count.
+    if !append_only.is_empty() || has_extended_constraints {
         let ao_count = u32::try_from(append_only.len()).map_err(|_| Error::RecordTooLarge {
             size: append_only.len(),
         })?;
@@ -114,7 +138,34 @@ pub fn serialize(catalog: &SchemaCatalog) -> Result<Vec<u8>> {
             buf.extend_from_slice(&decl.since_node_id.to_le_bytes());
         }
     }
+    if has_extended_constraints {
+        write_count(&mut buf, extended.unique_edge_types.len())?;
+        for label in &extended.unique_edge_types {
+            write_label(&mut buf, label)?;
+        }
+        write_count(
+            &mut buf,
+            extended.composite_keys.values().map(HashSet::len).sum(),
+        )?;
+        for (label, keys) in &extended.composite_keys {
+            for key in keys {
+                write_label(&mut buf, label)?;
+                let count = u16::try_from(key.len())
+                    .map_err(|_| Error::RecordTooLarge { size: key.len() })?;
+                buf.extend_from_slice(&count.to_le_bytes());
+                for property in key {
+                    write_label(&mut buf, property)?;
+                }
+            }
+        }
+    }
     Ok(buf)
+}
+
+fn write_count(buf: &mut Vec<u8>, size: usize) -> Result<()> {
+    let count = u32::try_from(size).map_err(|_| Error::RecordTooLarge { size })?;
+    buf.extend_from_slice(&count.to_le_bytes());
+    Ok(())
 }
 
 fn write_entry(buf: &mut Vec<u8>, label: &str, prop: &str) -> Result<()> {
@@ -138,7 +189,7 @@ fn write_label(buf: &mut Vec<u8>, label: &str) -> Result<()> {
     Ok(())
 }
 
-/// Deserialises a catalog from bytes read from `schema.bin`.
+/// Deserialises a legacy DDL catalog from bytes read from `schema.bin`.
 ///
 /// # Errors
 ///
@@ -146,6 +197,17 @@ fn write_label(buf: &mut Vec<u8>, label: &str) -> Result<()> {
 /// on an unknown version, or [`Error::CorruptIndex`] on a header/entry that is
 /// truncated or carries a non-UTF-8 string.
 pub fn deserialize(bytes: &[u8]) -> Result<SchemaCatalog> {
+    let (catalog, extended) = deserialize_parts(bytes)?;
+    if !extended.is_empty() {
+        return Err(Error::IncompatibleVersion {
+            found: SCHEMA_VERSION,
+            expected: LEGACY_SCHEMA_VERSION,
+        });
+    }
+    Ok(catalog)
+}
+
+fn deserialize_parts(bytes: &[u8]) -> Result<(SchemaCatalog, ExtendedConstraints)> {
     if bytes.len() < HEADER_SIZE {
         return Err(Error::CorruptIndex("schema.bin: header too short"));
     }
@@ -153,7 +215,7 @@ pub fn deserialize(bytes: &[u8]) -> Result<SchemaCatalog> {
         return Err(Error::InvalidMagic("schema.bin"));
     }
     let version = u16::from_le_bytes([bytes[4], bytes[5]]);
-    if version != SCHEMA_VERSION {
+    if version != LEGACY_SCHEMA_VERSION && version != SCHEMA_VERSION {
         return Err(Error::IncompatibleVersion {
             found: version,
             expected: SCHEMA_VERSION,
@@ -163,6 +225,7 @@ pub fn deserialize(bytes: &[u8]) -> Result<SchemaCatalog> {
     let con_count = u32::from_le_bytes([bytes[12], bytes[13], bytes[14], bytes[15]]) as usize;
     let mut pos = HEADER_SIZE;
     let mut cat = SchemaCatalog::new();
+    let mut extended = ExtendedConstraints::default();
 
     for _ in 0..idx_count {
         let (label, prop, new_pos) = read_entry(bytes, pos)?;
@@ -179,7 +242,7 @@ pub fn deserialize(bytes: &[u8]) -> Result<SchemaCatalog> {
     // exactly here, so its absence is normal, not corruption. Read defensively
     // via `bytes.get`/`read_u16`/`read_str` so a truncated block errors rather
     // than panicking.
-    if pos < bytes.len() {
+    if pos < bytes.len() || version == SCHEMA_VERSION {
         let ao_count = read_u32(bytes, pos)? as usize;
         pos += 4;
         for _ in 0..ao_count {
@@ -196,28 +259,13 @@ pub fn deserialize(bytes: &[u8]) -> Result<SchemaCatalog> {
             // function is called on every `open()`, and a panic here is a
             // database that will not start.
             //
-            // A truncated final entry reads as an old-format one instead of
-            // erroring, and 0 is the conservative answer: it exempts more nodes
-            // from versioning, never fewer, so no committed write is skipped.
-            // `bytes.get(pos..)` rather than `bytes[pos..]`: `pos` is derived
-            // from a length field in the file, so an oversized one must yield
-            // `None`, not an out-of-bounds panic.
+            // Only a v1 block ending exactly after the label can omit the bound.
             let since_node_id = match bytes.get(pos..).and_then(<[u8]>::first_chunk::<8>) {
                 Some(b) => {
                     pos += 8;
                     u64::from_le_bytes(*b)
                 }
-                // The bound is absent. That is only legitimate at the very END
-                // of the block: a pre-#61 file stops after each label, and its
-                // last entry is followed by nothing.
-                //
-                // Running out mid-block is different — the bytes left are not a
-                // declaration, and carrying on would read them as the next
-                // entry's length and label. A truncated file then parses into
-                // an invented catalog: a real fixture produced the label
-                // "Audi", assembled from the leftovers of the previous entry's
-                // bound. Corrupt input must be reported, never guessed at.
-                None if pos < bytes.len() => {
+                None if pos < bytes.len() || version == SCHEMA_VERSION => {
                     return Err(Error::CorruptIndex(
                         "schema.bin: append-only entry truncated mid-block",
                     ));
@@ -227,7 +275,65 @@ pub fn deserialize(bytes: &[u8]) -> Result<SchemaCatalog> {
             cat.mark_label_append_only(&label, since_node_id);
         }
     }
-    Ok(cat)
+    if version == SCHEMA_VERSION {
+        let edge_count = read_u32(bytes, pos)?;
+        pos += 4;
+        for _ in 0..edge_count {
+            let (label, next) = read_label(bytes, pos)?;
+            pos = next;
+            extended.unique_edge_types.insert(label);
+        }
+        let key_count = read_u32(bytes, pos)?;
+        pos += 4;
+        for _ in 0..key_count {
+            let (label, next) = read_label(bytes, pos)?;
+            let count = read_u16(bytes, next)?;
+            pos = next + 2;
+            let mut key = Vec::new();
+            for _ in 0..count {
+                let (property, next) = read_label(bytes, pos)?;
+                pos = next;
+                key.push(property);
+            }
+            if key.len() < 2 || !key.windows(2).all(|pair| pair[0] < pair[1]) {
+                return Err(Error::CorruptIndex("schema.bin: invalid composite key"));
+            }
+            extended
+                .composite_keys
+                .entry(label)
+                .or_default()
+                .insert(key);
+        }
+        if pos != bytes.len() {
+            return Err(Error::CorruptIndex("schema.bin: trailing schema data"));
+        }
+    }
+    Ok((cat, extended))
+}
+
+/// Graphs marked as requiring extended constraints must load a valid v2 catalog.
+pub(crate) fn deserialize_for_open(
+    bytes: &[u8],
+    required: bool,
+) -> Result<(SchemaCatalog, ExtendedConstraints)> {
+    let schema = deserialize_parts(bytes);
+    if required {
+        let (catalog, extended) = schema?;
+        if extended.is_empty() {
+            return Err(Error::CorruptIndex(
+                "schema.bin: required extended constraints are missing",
+            ));
+        }
+        return Ok((catalog, extended));
+    }
+    if bytes.get(..4) == Some(&SCHEMA_MAGIC)
+        && bytes.get(4..6) == Some(&SCHEMA_VERSION.to_le_bytes())
+    {
+        return Err(Error::CorruptIndex(
+            "schema.bin: extended schema requires graph.meta v5",
+        ));
+    }
+    Ok(schema.unwrap_or_default())
 }
 
 fn read_entry(bytes: &[u8], pos: usize) -> Result<(String, String, usize)> {
@@ -252,9 +358,7 @@ fn read_u32(bytes: &[u8], pos: usize) -> Result<u32> {
     bytes
         .get(pos..pos + 4)
         .map(|b| u32::from_le_bytes([b[0], b[1], b[2], b[3]]))
-        .ok_or(Error::CorruptIndex(
-            "schema.bin: truncated append-only count",
-        ))
+        .ok_or(Error::CorruptIndex("schema.bin: truncated count"))
 }
 
 /// Reads a bare `(label_len: u16, label)` entry from the append-only block,
@@ -366,7 +470,7 @@ mod tests {
         // absent trailing block as "no append-only labels", not as corruption.
         let mut buf = Vec::new();
         buf.extend_from_slice(&SCHEMA_MAGIC);
-        buf.extend_from_slice(&SCHEMA_VERSION.to_le_bytes());
+        buf.extend_from_slice(&LEGACY_SCHEMA_VERSION.to_le_bytes());
         buf.extend_from_slice(&[0u8; 2]); // pad
         buf.extend_from_slice(&1u32.to_le_bytes()); // idx_count
         buf.extend_from_slice(&0u32.to_le_bytes()); // con_count
@@ -393,7 +497,7 @@ mod tests {
     /// constraint (`Asset.id`). A real 0.11.0 `schema.bin` must open with every
     /// index and constraint intact and no append-only labels declared.
     /// Issue #61 widened each append-only entry with an 8-byte node-id bound
-    /// while leaving [`SCHEMA_VERSION`] at 1, so a file written between #43 and
+    /// while leaving the schema version at 1, so a file written between #43 and
     /// #61 must still open — its entries stop right after the label.
     ///
     /// Those entries are read as bound 0, "covers every node of this label",
@@ -407,7 +511,7 @@ mod tests {
     fn append_only_entry_without_a_bound_reads_as_covering_every_node() {
         let mut buf = Vec::new();
         buf.extend_from_slice(&SCHEMA_MAGIC);
-        buf.extend_from_slice(&SCHEMA_VERSION.to_le_bytes());
+        buf.extend_from_slice(&LEGACY_SCHEMA_VERSION.to_le_bytes());
         buf.extend_from_slice(&[0u8; 2]); // pad
         buf.extend_from_slice(&1u32.to_le_bytes()); // idx_count
         buf.extend_from_slice(&0u32.to_le_bytes()); // con_count

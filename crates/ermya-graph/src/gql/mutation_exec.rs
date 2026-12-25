@@ -872,14 +872,11 @@ fn apply_match_create(
                         ))
                     })?;
                     let properties = gql::resolve_create_props(rel_props, &empty_pm, &*graph, None);
-                    properties_set += u64::try_from(properties.len()).unwrap_or(u64::MAX);
-                    match txn_id {
-                        Some(t) => {
-                            graph.add_edge_in_txn(t, rel_label.as_str(), *src, *tgt, properties)?
-                        }
-                        None => graph.add_edge(rel_label.as_str(), *src, *tgt, properties)?,
-                    };
-                    edges_created += 1;
+                    let property_count = u64::try_from(properties.len()).unwrap_or(u64::MAX);
+                    if graph.create_edge_for_mutation(txn_id, rel_label, *src, *tgt, properties)? {
+                        properties_set += property_count;
+                        edges_created += 1;
+                    }
                 }
             }
         }
@@ -1018,18 +1015,13 @@ pub fn apply_unwind_create_body(
                             })?;
                         let properties =
                             resolve_create_props(rel_props, &empty_pm, &*graph, unwind_var);
-                        properties_set += u64::try_from(properties.len()).unwrap_or(u64::MAX);
-                        match txn_id {
-                            Some(t) => graph.add_edge_in_txn(
-                                t,
-                                rel_label.as_str(),
-                                *src,
-                                *tgt,
-                                properties,
-                            )?,
-                            None => graph.add_edge(rel_label.as_str(), *src, *tgt, properties)?,
-                        };
-                        edges_created += 1;
+                        let property_count = u64::try_from(properties.len()).unwrap_or(u64::MAX);
+                        if graph
+                            .create_edge_for_mutation(txn_id, rel_label, *src, *tgt, properties)?
+                        {
+                            properties_set += property_count;
+                            edges_created += 1;
+                        }
                     }
                 }
             }
@@ -1609,6 +1601,22 @@ mod tests {
         let stats = super::execute_unwind_mutation(&mut g, &stmt, None, None).unwrap();
         assert_eq!(stats.nodes_created, 3);
         assert_eq!(stats.labels_added, 3);
+    }
+
+    #[test]
+    fn execute_unwind_counts_only_created_unique_relationships() {
+        let mut g = Graph::new();
+        g.add_node("Source", Properties::new()).unwrap();
+        g.add_node("Target", Properties::new()).unwrap();
+        g.declare_unique_edge_type("REL").unwrap();
+        let stmt = parse_mutation(
+            "UNWIND [1, 2] AS x MATCH (a:Source), (b:Target) CREATE (a)-[:REL {v: x}]->(b)",
+        );
+        let first = super::execute_unwind_mutation(&mut g, &stmt, None, None).unwrap();
+        assert_eq!((first.edges_created, first.properties_set), (1, 1));
+        let retry = super::execute_unwind_mutation(&mut g, &stmt, None, None).unwrap();
+        assert_eq!((retry.edges_created, retry.properties_set), (0, 0));
+        assert_eq!(g.edges_by_label("REL").len(), 1);
     }
 
     #[test]

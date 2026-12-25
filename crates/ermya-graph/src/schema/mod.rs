@@ -7,7 +7,8 @@
 
 pub mod codec;
 
-use std::collections::HashSet;
+use crate::{NodeId, index::PropertyValueKey};
+use std::collections::{HashMap, HashSet};
 
 /// A declared index entry: `(label, property key)`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
@@ -63,6 +64,37 @@ pub struct SchemaCatalog {
     indexes: HashSet<IndexDecl>,
     constraints: HashSet<ConstraintDecl>,
     append_only_labels: HashSet<AppendOnlyDecl>,
+}
+
+#[derive(Debug, Default, Clone)]
+pub(crate) struct ExtendedConstraints {
+    pub(crate) unique_edge_types: HashSet<String>,
+    pub(crate) composite_keys: HashMap<String, HashSet<Vec<String>>>,
+}
+
+/// A pending uniqueness claim scoped to one transaction and schema rule.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub(crate) enum ConstraintKey {
+    Edge {
+        label: String,
+        source: NodeId,
+        target: NodeId,
+    },
+    Node {
+        label: String,
+        properties: Vec<String>,
+        values: Vec<PropertyValueKey>,
+    },
+}
+
+impl ExtendedConstraints {
+    pub(crate) fn has_unique_edge_type(&self, label: &str) -> bool {
+        self.unique_edge_types.contains(label)
+    }
+
+    pub(crate) fn is_empty(&self) -> bool {
+        self.unique_edge_types.is_empty() && self.composite_keys.is_empty()
+    }
 }
 
 impl SchemaCatalog {

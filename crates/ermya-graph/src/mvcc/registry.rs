@@ -53,6 +53,7 @@ struct TxnOverlay {
     /// `(node_id, direction)` -> edge ids pending in this transaction,
     /// adjacency-style (mirrors `Graph::adj_pending`'s shape, txn-scoped).
     adjacency: HashMap<(u64, AdjDirection), Vec<u64>>,
+    constraints: HashMap<crate::schema::ConstraintKey, HashSet<EntityKey>>,
 }
 
 /// Per-transaction state held while a transaction is active: its snapshot
@@ -154,6 +155,57 @@ impl TxnRegistry {
             .expect("txn registry lock poisoned")
             .get(&txn_id)
             .cloned()
+            .unwrap_or_default()
+    }
+
+    pub(crate) fn tracked_writes(&self) -> HashMap<u64, Vec<EntityKey>> {
+        self.written
+            .read()
+            .expect("txn registry lock poisoned")
+            .clone()
+    }
+
+    pub(crate) fn update_constraint_claims(
+        &self,
+        txn_id: u64,
+        entity: EntityKey,
+        before: Vec<crate::schema::ConstraintKey>,
+        after: Vec<crate::schema::ConstraintKey>,
+    ) {
+        if before.is_empty() && after.is_empty() {
+            return;
+        }
+        let mut overlays = self.overlays.write().expect("txn registry lock poisoned");
+        let Some(overlay) = overlays.get_mut(&txn_id) else {
+            return;
+        };
+        for key in before {
+            if let std::collections::hash_map::Entry::Occupied(mut entry) =
+                overlay.constraints.entry(key)
+            {
+                entry.get_mut().remove(&entity);
+                if entry.get().is_empty() {
+                    entry.remove();
+                }
+            }
+        }
+        for key in after {
+            overlay.constraints.entry(key).or_default().insert(entity);
+        }
+        drop(overlays);
+    }
+
+    pub(crate) fn constraint_claims(
+        &self,
+        txn_id: u64,
+        key: &crate::schema::ConstraintKey,
+    ) -> Vec<EntityKey> {
+        self.overlays
+            .read()
+            .expect("txn registry lock poisoned")
+            .get(&txn_id)
+            .and_then(|overlay| overlay.constraints.get(key))
+            .map(|entities| entities.iter().copied().collect())
             .unwrap_or_default()
     }
 

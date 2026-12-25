@@ -162,6 +162,19 @@ transaction's writes become visible or durable. Bolt releases a rejected
 transaction; send `RESET` before reusing the session. Embedded callers must
 roll back a transaction whose commit was rejected.
 
+Embedded Rust callers can opt in per graph with
+`Graph::declare_unique_edge_type` and `Graph::declare_composite_node_key`.
+For a declared edge type, inserting the same directed pair returns the existing
+ID and preserves its properties. If concurrent transactions create the same
+pair, the losing caller can retry in a fresh transaction. Composite keys apply
+to nodes with all declared properties and are checked on writes and at commit.
+Both declarations reject existing duplicates. File-backed graphs persist the
+rules in `schema.bin` v2 after synchronizing the data. Activation requires a
+closed write batch and committed MVCC versions must be materialized before
+activation. Activation upgrades `graph.meta` to v5, which
+prevents older binaries from opening the graph. Snapshots of activated graphs
+must include `schema.bin` and require a checkpointed WAL.
+
 Autocommit node updates and deletes participate in MVCC conflict detection.
 Deleting a committed node does not require waiting for the background vacuum.
 

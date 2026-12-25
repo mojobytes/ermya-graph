@@ -75,6 +75,9 @@ pub enum Error {
     #[error("edge not found: {0}")]
     EdgeNotFound(EdgeId),
 
+    #[error("invalid entity update: {0}")]
+    InvalidEntityUpdate(&'static str),
+
     #[error("storage I/O error: {0}")]
     Io(#[from] std::io::Error),
 
@@ -200,6 +203,12 @@ pub enum Error {
         prop: String,
         value: String,
     },
+
+    #[error("a composite node key requires at least two distinct properties")]
+    InvalidCompositeKey,
+
+    #[error("cannot activate a constraint until the graph's writes are durable: {0}")]
+    ConstraintActivationPending(&'static str),
 
     /// A physical backup (snapshot or restore) operation failed validation:
     /// the source directory is not a valid database (missing `graph.meta`), the
