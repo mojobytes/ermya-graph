@@ -30,10 +30,16 @@ use crate::storage::memory::MemoryBackend;
 use crate::storage::page::{PAGE_HEADER_SIZE, PageHeader, PageType, finalize_page, magic};
 use crate::wal::record::WalRecord;
 
+mod constraints;
 #[cfg(test)]
 mod private_gc_tests;
 mod storage_validation;
 mod transaction_validation;
+
+struct EdgeInsert {
+    id: EdgeId,
+    created: bool,
+}
 
 /// Default adjacency cache capacity for in-memory graphs.
 const DEFAULT_ADJ_CACHE_CAPACITY: usize = 65_536;
@@ -247,6 +253,8 @@ pub struct Graph {
     /// constraints). Loaded from `schema.bin` on [`Graph::open`]; persisted on
     /// [`Graph::flush`] and immediately after each DDL mutation by the server.
     schema_catalog: crate::schema::SchemaCatalog,
+    extended_constraints: crate::schema::ExtendedConstraints,
+    schema_write_pending: bool,
     /// Issue #43: the ids of nodes whose label was declared append-only when
     /// they were created. Reads of these ids skip MVCC visibility resolution
     /// entirely and go straight to the page.
@@ -553,6 +561,8 @@ impl Graph {
             quota_hook: None,
             wal_observer: None,
             schema_catalog: crate::schema::SchemaCatalog::new(),
+            extended_constraints: crate::schema::ExtendedConstraints::default(),
+            schema_write_pending: false,
             append_only_node_ids: HashSet::new(),
             delta_table: None,
             txn_registry: None,
@@ -631,6 +641,8 @@ impl Graph {
             quota_hook: None,
             wal_observer: None,
             schema_catalog: crate::schema::SchemaCatalog::new(),
+            extended_constraints: crate::schema::ExtendedConstraints::default(),
+            schema_write_pending: false,
             append_only_node_ids: HashSet::new(),
             delta_table: None,
             txn_registry: None,
@@ -642,19 +654,25 @@ impl Graph {
             batch_byte_count: 0,
         };
 
-        // Load the DDL schema catalog from schema.bin if present. A corrupt
-        // catalog must NOT fail open() — the database itself is intact; the
-        // operator can re-issue the DDL statements. Start empty in that case.
+        // Preserve the legacy recovery behavior for v1 catalogs. Extended
+        // constraints must survive reopening or open must report the error.
         //
         // Issue #43: this MUST precede `rebuild_indexes`, because the rebuild
         // repopulates `append_only_node_ids` and can only recognise an
         // append-only node if the declarations are already loaded. The rebuild
         // does not read the catalog for any other purpose, so moving the load
         // earlier changes nothing else.
-        if let Ok(Some(bytes)) = graph.storage.read_schema_bytes()
-            && let Ok(cat) = crate::schema::codec::deserialize(&bytes)
-        {
-            graph.schema_catalog = cat;
+        let schema_required = graph.storage.meta().requires_extended_schema();
+        match graph.storage.read_schema_bytes() {
+            Ok(Some(bytes)) => {
+                (graph.schema_catalog, graph.extended_constraints) =
+                    crate::schema::codec::deserialize_for_open(&bytes, schema_required)?;
+            }
+            Ok(None) if schema_required => {
+                return Err(Error::CorruptIndex("required schema.bin is missing"));
+            }
+            Err(error) if schema_required => return Err(error),
+            Ok(None) | Err(_) => {}
         }
 
         graph.validate_free_references()?;
@@ -1105,6 +1123,7 @@ impl Graph {
 
         self.validate_write_conflicts(txn_id, &committed)?;
         self.validate_unique_commit(&committed)?;
+        self.validate_extended_constraints(&committed)?;
         let private_writes = self
             .private_store
             .writes(txn_id, self.txn_start_ts(txn_id)?)?;
@@ -1439,6 +1458,8 @@ impl Graph {
         reader_start_ts: u64,
         reader_txn_id: Option<u64>,
     ) -> Result<Node> {
+        #[cfg(test)]
+        constraints::VISIBILITY_READS.with(|count| count.set(count.get() + 1));
         let table = self.delta_table.as_ref().ok_or(Error::MvccNotEnabled)?;
         let chain = table.chain_for(crate::mvcc::EntityKey::Node(id));
         // When a delta chain exists, the committed base may not be page-resident
@@ -1480,6 +1501,8 @@ impl Graph {
         reader_start_ts: u64,
         reader_txn_id: Option<u64>,
     ) -> Result<Edge> {
+        #[cfg(test)]
+        constraints::VISIBILITY_READS.with(|count| count.set(count.get() + 1));
         let table = self.delta_table.as_ref().ok_or(Error::MvccNotEnabled)?;
         let chain = table.chain_for(crate::mvcc::EntityKey::Edge(id));
         // See `resolve_node_visible`: a chain lets the page read be tolerant
@@ -1574,6 +1597,7 @@ impl Graph {
         if self.schema_catalog.is_label_append_only(&label) {
             return Err(Error::AppendOnlyLabelInTxn { label });
         }
+        self.check_composite_write(&label, &properties, None, Some(txn_id))?;
         let id_val = self.storage.meta().next_node_id;
         let id = NodeId(id_val);
         self.storage.meta_mut().next_node_id = id_val + 1;
@@ -1592,11 +1616,17 @@ impl Graph {
     ///
     /// [`Error::MvccNotEnabled`], [`Error::TxnNotActive`],
     /// [`Error::NodeNotFound`] if the node is not visible to the transaction,
-    /// or [`Error::AppendOnlyLabelInTxn`] if it is an append-only node.
+    /// [`Error::AppendOnlyLabelInTxn`] if it is an append-only node, and
+    /// [`Error::InvalidEntityUpdate`] if `node` does not match `id`.
     pub fn update_node_in_txn(&mut self, txn_id: u64, id: NodeId, node: &Node) -> Result<()> {
         self.check_quota()?;
         if !self.txn_is_active(txn_id) {
             return Err(Error::TxnNotActive(txn_id));
+        }
+        if node.id() != id {
+            return Err(Error::InvalidEntityUpdate(
+                "node ID differs from the update target",
+            ));
         }
         // Issue #43: an append-only node must never acquire a delta chain —
         // the read path resolves it straight off the page, so a delta would be
@@ -1606,6 +1636,7 @@ impl Graph {
         let prior = Some(crate::mvcc::EntitySnapshot::Node(
             self.node_in_txn(txn_id, id)?,
         ));
+        self.check_composite_write(node.label(), node.properties(), Some(id), Some(txn_id))?;
         let new = crate::mvcc::EntitySnapshot::Node(node.clone());
         self.charge_txn_memory(txn_id, delta_bytes(prior.as_ref(), &new))?;
         let delta = crate::mvcc::Delta::new(txn_id, prior, Some(new), crate::mvcc::DeltaOp::Update);
@@ -1636,6 +1667,8 @@ impl Graph {
     }
 
     /// Creates an edge inside transaction `txn_id` as a pending delta.
+    /// For a unique type, an existing edge visible to the transaction is
+    /// returned unchanged. An overlapping creation may conflict at commit.
     ///
     /// `source`/`target` existence is validated against the transaction's own
     /// snapshot (via [`Graph::node_in_txn`]), so an edge may reference a node
@@ -1653,7 +1686,22 @@ impl Graph {
         target: NodeId,
         properties: Properties,
     ) -> Result<EdgeId> {
-        self.check_quota()?;
+        self.insert_edge_in_txn(txn_id, label.into(), source, target, properties)
+            .map(|result| result.id)
+    }
+
+    fn insert_edge_in_txn(
+        &mut self,
+        txn_id: u64,
+        label: String,
+        source: NodeId,
+        target: NodeId,
+        properties: Properties,
+    ) -> Result<EdgeInsert> {
+        let unique = self.extended_constraints.has_unique_edge_type(&label);
+        if !unique {
+            self.check_quota()?;
+        }
         if !self.txn_is_active(txn_id) {
             return Err(Error::TxnNotActive(txn_id));
         }
@@ -1665,6 +1713,13 @@ impl Graph {
         self.node_in_txn(txn_id, target)
             .map_err(|_| Error::NodeNotFound(target))?;
 
+        if unique {
+            if let Some(id) = self.unique_edge_in_txn(txn_id, &label, source, target, None)? {
+                return Ok(EdgeInsert { id, created: false });
+            }
+            self.check_quota()?;
+        }
+
         let id_val = self.storage.meta().next_edge_id;
         let id = EdgeId(id_val);
         self.storage.meta_mut().next_edge_id = id_val + 1;
@@ -1674,22 +1729,35 @@ impl Graph {
         self.charge_txn_memory(txn_id, delta_bytes(None, &new))?;
         let delta = crate::mvcc::Delta::new(txn_id, None, Some(new), crate::mvcc::DeltaOp::Insert);
         self.push_txn_delta(txn_id, crate::mvcc::EntityKey::Edge(id), delta)?;
-        Ok(id)
+        Ok(EdgeInsert { id, created: true })
     }
 
     /// Updates an edge inside transaction `txn_id` as a pending delta.
     ///
     /// # Errors
     ///
-    /// As [`Graph::update_node_in_txn`] with [`Error::EdgeNotFound`].
+    /// Returns [`Error::EdgeNotFound`] if the edge is not visible to the
+    /// transaction, [`Error::InvalidEntityUpdate`] if its ID or endpoints
+    /// differ, or [`Error::ConstraintViolation`] for an occupied unique pair.
     pub fn update_edge_in_txn(&mut self, txn_id: u64, id: EdgeId, edge: &Edge) -> Result<()> {
         self.check_quota()?;
         if !self.txn_is_active(txn_id) {
             return Err(Error::TxnNotActive(txn_id));
         }
-        let prior = Some(crate::mvcc::EntitySnapshot::Edge(
-            self.edge_in_txn(txn_id, id)?,
-        ));
+        let current = self.edge_in_txn(txn_id, id)?;
+        Self::validate_edge_update(&current, edge)?;
+        if self.extended_constraints.has_unique_edge_type(edge.label())
+            && self
+                .unique_edge_in_txn(txn_id, edge.label(), edge.source(), edge.target(), Some(id))?
+                .is_some()
+        {
+            return Err(Self::edge_constraint_violation(
+                edge.label(),
+                edge.source(),
+                edge.target(),
+            ));
+        }
+        let prior = Some(crate::mvcc::EntitySnapshot::Edge(current));
         let new = crate::mvcc::EntitySnapshot::Edge(edge.clone());
         self.charge_txn_memory(txn_id, delta_bytes(prior.as_ref(), &new))?;
         let delta = crate::mvcc::Delta::new(txn_id, prior, Some(new), crate::mvcc::DeltaOp::Update);
@@ -1781,6 +1849,14 @@ impl Graph {
             }
         }
         let table = self.delta_table.as_ref().ok_or(Error::MvccNotEnabled)?;
+        if !self.extended_constraints.is_empty() {
+            registry.update_constraint_claims(
+                txn_id,
+                key,
+                self.constraint_keys(delta.prior()),
+                self.constraint_keys(delta.new_state()),
+            );
+        }
         table.push_delta(key, delta);
         registry.record_write(txn_id, key);
         Ok(())
@@ -1901,8 +1977,17 @@ impl Graph {
     /// Returns `Err` if serialisation fails (entry count overflow) or the
     /// backend's `write_schema_bytes` IO write fails.
     pub fn persist_schema(&mut self) -> Result<()> {
-        let schema_bytes = crate::schema::codec::serialize(&self.schema_catalog)?;
-        if !schema_bytes.is_empty() {
+        if self.schema_write_pending && self.storage.persistent_schema() && self.batch_depth != 0 {
+            return Err(Error::ConstraintActivationPending("write batch is open"));
+        }
+        let schema_bytes = crate::schema::codec::serialize_with_constraints(
+            &self.schema_catalog,
+            &self.extended_constraints,
+        )?;
+        if !self.extended_constraints.is_empty() {
+            self.storage.write_extended_schema_bytes(&schema_bytes)?;
+            self.schema_write_pending = false;
+        } else if !schema_bytes.is_empty() {
             self.storage.write_schema_bytes(&schema_bytes)?;
         }
         Ok(())
@@ -2437,6 +2522,7 @@ impl Graph {
         // in-memory mutation (no id bump, no slot write), so a rejected
         // CREATE leaves the graph byte-for-byte unchanged.
         self.check_unique(label, &properties, None)?;
+        self.check_composite_write(label, &properties, None, None)?;
 
         let id_val = self.storage.meta().next_node_id;
         let id = NodeId(id_val);
@@ -2547,10 +2633,16 @@ impl Graph {
     ///
     /// # Errors
     ///
-    /// Returns [`Error::NodeNotFound`] if the id does not exist.
+    /// Returns [`Error::NodeNotFound`] if the id does not exist or
+    /// [`Error::InvalidEntityUpdate`] if `node` does not match `id`.
     pub fn update_node(&mut self, id: NodeId, node: &Node) -> Result<()> {
         // Task 15 C': pre-mutation quota check.
         self.check_quota()?;
+        if node.id() != id {
+            return Err(Error::InvalidEntityUpdate(
+                "node ID differs from the update target",
+            ));
+        }
         // Issue #37: count this op against the open batch's caps (no-op outside a batch).
         let batch_bytes =
             Self::estimate_entity_bytes(size_of::<Node>(), node.label(), node.properties());
@@ -2573,6 +2665,7 @@ impl Graph {
         // The old entries are still in the index here (removal happens below),
         // which is exactly why the self-exclusion is required.
         self.check_unique(node.label(), node.properties(), Some(id.0))?;
+        self.check_composite_write(node.label(), node.properties(), Some(id), None)?;
 
         // Re-index label (if changed) and properties (always), diffing the
         // current committed state against the new one.
@@ -2780,6 +2873,8 @@ impl Graph {
 
     /// Adds a directed edge from `source` to `target` with the given label and properties.
     /// Both nodes must already exist in the graph.
+    /// For a [unique type](Self::declare_unique_edge_type), an existing edge
+    /// with the same endpoints is returned unchanged.
     ///
     /// # Errors
     ///
@@ -2794,6 +2889,24 @@ impl Graph {
         self.add_edge_str(&label.into(), source, target, properties)
     }
 
+    /// Whether a CREATE inserted an edge or reused an existing one, for query counters.
+    pub(crate) fn create_edge_for_mutation(
+        &mut self,
+        txn: Option<u64>,
+        label: &str,
+        source: NodeId,
+        target: NodeId,
+        properties: Properties,
+    ) -> Result<bool> {
+        let result = match txn {
+            Some(txn) => {
+                self.insert_edge_in_txn(txn, label.to_owned(), source, target, properties)?
+            }
+            None => self.insert_edge(label, source, target, properties)?,
+        };
+        Ok(result.created)
+    }
+
     /// Internal implementation for `add_edge` — takes `&str` for trait compatibility.
     /// Used by `impl GraphAccess for Graph`; `&str` signature required for object safety.
     pub(crate) fn add_edge_str(
@@ -2803,6 +2916,22 @@ impl Graph {
         target: NodeId,
         properties: Properties,
     ) -> Result<EdgeId> {
+        self.insert_edge(label, source, target, properties)
+            .map(|result| result.id)
+    }
+
+    fn insert_edge(
+        &mut self,
+        label: &str,
+        source: NodeId,
+        target: NodeId,
+        properties: Properties,
+    ) -> Result<EdgeInsert> {
+        if self.extended_constraints.has_unique_edge_type(label)
+            && let Some(id) = self.committed_unique_edge(label, source, target, |_| false)?
+        {
+            return Ok(EdgeInsert { id, created: false });
+        }
         // Task 15 C': pre-mutation quota check. Removes are exempt
         // (they free space, not consume it) — the check fires only on
         // operations that grow the on-disk footprint.
@@ -2835,7 +2964,7 @@ impl Graph {
             .apply(None, Some(crate::IndexEntity::Edge(&edge)));
 
         self.wal_sync(FsyncCause::Individual)?;
-        Ok(id)
+        Ok(EdgeInsert { id, created: true })
     }
 
     /// Returns the adjacency pointer for a node, resolving from cache or page scan.
@@ -2893,20 +3022,35 @@ impl Graph {
     ///
     /// # Errors
     ///
-    /// Returns [`Error::EdgeNotFound`] if the id does not exist.
+    /// Returns [`Error::EdgeNotFound`] if the id does not exist,
+    /// [`Error::InvalidEntityUpdate`] if its ID or endpoints differ, or
+    /// [`Error::ConstraintViolation`] for an occupied unique pair.
     pub fn update_edge(&mut self, id: EdgeId, edge: &Edge) -> Result<()> {
-        // Issue #37: count this op against the open batch's caps (no-op outside a batch).
+        // Account for attempted updates against the open batch's caps.
         let batch_bytes =
             Self::estimate_entity_bytes(size_of::<Edge>(), edge.label(), edge.properties());
         self.charge_batch_op(batch_bytes)?;
         if !self.edge_exists.contains(&id.0) {
             return Err(Error::EdgeNotFound(id));
         }
-
+        let current = self.read_edge(id.0)?;
+        Self::validate_edge_update(&current, edge)?;
+        if self.extended_constraints.has_unique_edge_type(edge.label())
+            && self
+                .committed_unique_edge(edge.label(), edge.source(), edge.target(), |other| {
+                    other == id
+                })?
+                .is_some()
+        {
+            return Err(Self::edge_constraint_violation(
+                edge.label(),
+                edge.source(),
+                edge.target(),
+            ));
+        }
         // Re-index label + pair index if the label changed. `update_edge` cannot
         // change endpoints, so the `(from, to)` pair is stable; only the label
         // hash component of the key moves.
-        let current = self.read_edge(id.0)?;
         self.reconcile_edge_update(&current, edge);
 
         let write = self.write_edge_slot(edge);
@@ -3648,10 +3792,7 @@ impl Graph {
         // Persist the DDL schema catalog. serialize() returns empty bytes for an
         // empty catalog; skip the write in that case to avoid touching disk for
         // databases that never issued DDL.
-        let schema_bytes = crate::schema::codec::serialize(&self.schema_catalog)?;
-        if !schema_bytes.is_empty() {
-            self.storage.write_schema_bytes(&schema_bytes)?;
-        }
+        self.persist_schema()?;
 
         if self.private_store.was_used() {
             self.storage
@@ -6645,6 +6786,8 @@ mod tests {
             quota_hook: None,
             wal_observer: None,
             schema_catalog: crate::schema::SchemaCatalog::new(),
+            extended_constraints: crate::schema::ExtendedConstraints::default(),
+            schema_write_pending: false,
             append_only_node_ids: HashSet::new(),
             delta_table: None,
             txn_registry: None,
@@ -7631,6 +7774,8 @@ mod tests {
             quota_hook: None,
             wal_observer: None,
             schema_catalog: crate::schema::SchemaCatalog::new(),
+            extended_constraints: crate::schema::ExtendedConstraints::default(),
+            schema_write_pending: false,
             append_only_node_ids: HashSet::new(),
             delta_table: None,
             txn_registry: None,
@@ -7758,6 +7903,8 @@ mod tests {
             quota_hook: None,
             wal_observer: None,
             schema_catalog: crate::schema::SchemaCatalog::new(),
+            extended_constraints: crate::schema::ExtendedConstraints::default(),
+            schema_write_pending: false,
             append_only_node_ids: HashSet::new(),
             delta_table: None,
             txn_registry: None,
