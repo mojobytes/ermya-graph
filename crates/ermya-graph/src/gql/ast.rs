@@ -128,6 +128,19 @@ pub struct NodePattern {
     pub props: Vec<(String, Expr)>,
 }
 
+/// Checks the label cardinality supported by the GQL matcher.
+///
+/// # Errors
+/// Returns [`crate::Error::GqlUnsupported`] for a multi-label node pattern.
+pub fn validate_node_labels(labels: &[String]) -> crate::Result<()> {
+    if labels.len() > 1 {
+        return Err(crate::Error::GqlUnsupported(
+            "multi-label nodes are not supported".into(),
+        ));
+    }
+    Ok(())
+}
+
 /// An edge selector: `-[var:LABEL {key: value}]->`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct EdgePattern {

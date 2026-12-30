@@ -59,6 +59,32 @@ jobs:
       - uses: taiki-e/install-action@cargo-audit
       - run: cargo audit
 
+  dotnet:
+    runs-on: ubuntu-latest
+    env:
+      LD_LIBRARY_PATH: ${{ github.workspace }}/target/debug
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+          dotnet-quality: ga
+      - run: cargo build --locked -p ermya-graph-ffi
+      - run: dotnet run --project dotnet/Ermya.Graph.InteropTests --artifacts-path target/dotnet
+      - run: cargo build --locked -p ermya-graph-ffi --features pool-instrumentation
+      - run: dotnet run --project dotnet/Ermya.Graph.InteropTests --artifacts-path target/dotnet -- --pool-instrumentation
+      - run: rustup toolchain install nightly --profile minimal
+      - name: Check Rust and .NET API inventory
+        run: |
+          cargo +nightly rustdoc --locked -p ermya-graph --lib -- -Z unstable-options --output-format json
+          python3 scripts/check_dotnet_api_inventory.py --require-verified target/doc/ermya_graph.json docs/dotnet-api-inventory.tsv
+          cargo +nightly rustdoc --locked -p ermya-graph --lib --all-features -- -Z unstable-options --output-format json --document-hidden-items
+          python3 scripts/check_dotnet_api_inventory.py --all-features --require-verified target/doc/ermya_graph.json docs/dotnet-api-inventory.tsv
+          dotnet run --project dotnet/Ermya.Graph.InteropTests --artifacts-path target/dotnet -- --verify-inventory docs/dotnet-api-inventory.tsv
+
   python:
     runs-on: ${{ matrix.os }}
     strategy:

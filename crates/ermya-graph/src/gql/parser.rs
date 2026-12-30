@@ -146,11 +146,6 @@ impl Parser {
         }
     }
 
-    /// Builds an [`Error::GqlUnsupported`] for features not currently implemented.
-    fn unsupported_feature(feature: &str) -> Error {
-        Error::GqlUnsupported(format!("{feature} are not supported"))
-    }
-
     /// Consumes the current token and advances the position by one.
     ///
     /// Returns a reference to the **consumed** token.
@@ -894,10 +889,7 @@ impl Parser {
             labels.push(self.expect_ident()?);
         }
 
-        // Multi-label nodes are not yet supported.
-        if labels.len() > 1 {
-            return Err(Self::unsupported_feature("multi-label nodes"));
-        }
+        super::ast::validate_node_labels(&labels)?;
 
         // Optional inline properties `{key: literal_or_parameter, ...}`.
         let props = if *self.peek() == Token::LBrace {

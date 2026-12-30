@@ -90,7 +90,7 @@ pub fn apply<S: BuildHasher>(
     }
 }
 
-fn visit_match<S: BuildHasher>(
+pub(crate) fn visit_match<S: BuildHasher>(
     mc: &mut super::ast::MatchClause,
     params: &HashMap<String, GqlValue, S>,
 ) -> Result<(), ParamError> {
@@ -110,19 +110,6 @@ fn visit_path<S: BuildHasher>(
             .flat_map(|(edge, node)| edge.props.iter_mut().chain(node.props.iter_mut())),
     );
     for (_, expr) in props {
-        // Maps are supported in whole-entity SET, but cannot be property values.
-        if let Expr::ParamRef(reference) = expr {
-            let key = match reference {
-                ParamRef::Named(name) => name.clone(),
-                ParamRef::Positional(n) => n.to_string(),
-            };
-            if matches!(params.get(&key), Some(GqlValue::Map(_))) {
-                return Err(ParamError::UnsupportedParamValue {
-                    name: key,
-                    got: "Map",
-                });
-            }
-        }
         visit_expr(expr, params)?;
     }
     Ok(())
@@ -227,7 +214,7 @@ fn visit_create_pattern<S: BuildHasher>(
                 visit_expr(expr, params)?;
             }
             if let Some(expr) = prop_map.as_mut() {
-                visit_expr(expr, params)?;
+                visit_map_expr(expr, params)?;
             }
         }
         CreatePattern::Edge { rel_props, .. } => {
@@ -256,8 +243,25 @@ fn visit_set_assignment<S: BuildHasher>(
     match a {
         SetAssignment::Property { value, .. } => visit_expr(value, params),
         SetAssignment::EntityOverwrite { map_expr, .. }
-        | SetAssignment::EntityMerge { map_expr, .. } => visit_expr(map_expr, params),
+        | SetAssignment::EntityMerge { map_expr, .. } => visit_map_expr(map_expr, params),
     }
+}
+
+fn visit_map_expr<S: BuildHasher>(
+    expr: &mut Expr,
+    params: &HashMap<String, GqlValue, S>,
+) -> Result<(), ParamError> {
+    if let Expr::ParamRef(reference) = expr {
+        let key = match reference {
+            ParamRef::Named(name) => name.clone(),
+            ParamRef::Positional(index) => index.to_string(),
+        };
+        // These executors consume the map directly from the parameters.
+        if matches!(params.get(&key), Some(GqlValue::Map(_))) {
+            return Ok(());
+        }
+    }
+    visit_expr(expr, params)
 }
 
 fn visit_pipeline<S: BuildHasher>(
@@ -370,7 +374,7 @@ fn visit_order_item<S: BuildHasher>(
 
 // ── Expr walker ──────────────────────────────────────────────────────────────
 
-fn visit_expr<S: BuildHasher>(
+pub(crate) fn visit_expr<S: BuildHasher>(
     expr: &mut Expr,
     params: &HashMap<String, GqlValue, S>,
 ) -> Result<(), ParamError> {
@@ -383,12 +387,6 @@ fn visit_expr<S: BuildHasher>(
                 }
             };
             let value = params.get(&key).ok_or(missing)?;
-            // Map-valued params have no `Literal` form. Leave the `ParamRef`
-            // intact — the executor reads the `GqlValue::Map` directly from the
-            // params map (whole-entity SET, MERGE inline props, CREATE ($map)).
-            if matches!(value, GqlValue::Map(_)) {
-                return Ok(());
-            }
             let lit = gql_value_to_literal(value, &key)?;
             *expr = Expr::Literal(lit);
             Ok(())

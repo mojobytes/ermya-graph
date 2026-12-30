@@ -69,7 +69,8 @@ pub fn validate_db_name(name: &str) -> Result<()> {
 /// the offline CLI shares it. A relative `raw` is anchored under `data_dir`; an
 /// absolute `raw` is taken as-is; either way a `..` component is rejected
 /// outright and the lexically-normalised result must stay under the
-/// canonicalised `data_dir`.
+/// canonicalised `data_dir`. The caller must control directory changes
+/// between validation and filesystem operations.
 ///
 /// # Errors
 ///
@@ -95,33 +96,53 @@ pub fn validate_path_under(raw: &Path, data_dir: &Path) -> Result<std::path::Pat
             data_dir.display()
         ))
     })?;
-    let normalised = if raw.is_absolute() {
-        // Canonicalise the deepest existing ancestor of the absolute path so its
-        // symlinks resolve the same way `canonical_root` did, then re-attach the
-        // non-existent tail. (`canonicalize` on the whole path fails if the tail
-        // does not exist yet — a snapshot source may be created by the copy.)
-        let mut ancestor = raw;
-        let mut tail = std::path::PathBuf::new();
-        let canonical_ancestor = loop {
-            if let Ok(c) = ancestor.canonicalize() {
-                break c;
-            }
-            match (ancestor.file_name(), ancestor.parent()) {
-                (Some(name), Some(parent)) => {
-                    tail = Path::new(name).join(&tail);
-                    ancestor = parent;
-                }
-                _ => {
-                    return Err(Error::Backup(format!(
-                        "cannot resolve path {}: no existing ancestor",
-                        raw.display()
-                    )));
-                }
-            }
-        };
-        canonical_ancestor.join(tail)
+    let anchored = if raw.is_absolute() {
+        raw.to_path_buf()
     } else {
         canonical_root.join(raw)
+    };
+    // Resolve links in the deepest existing ancestor, then reattach the
+    // missing tail because a snapshot destination may not exist yet.
+    let mut ancestor = anchored.as_path();
+    let mut tail = std::path::PathBuf::new();
+    let canonical_ancestor = loop {
+        match ancestor.canonicalize() {
+            Ok(path) => break path,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+                match std::fs::symlink_metadata(ancestor) {
+                    Err(missing) if missing.kind() == std::io::ErrorKind::NotFound => {}
+                    Ok(_) | Err(_) => {
+                        return Err(Error::Backup(format!(
+                            "cannot resolve path {}: {error}",
+                            ancestor.display()
+                        )));
+                    }
+                }
+            }
+            Err(error) => {
+                return Err(Error::Backup(format!(
+                    "cannot resolve path {}: {error}",
+                    ancestor.display()
+                )));
+            }
+        }
+        let (Some(name), Some(parent)) = (ancestor.file_name(), ancestor.parent()) else {
+            return Err(Error::Backup(format!(
+                "cannot resolve path {}: no existing ancestor",
+                raw.display()
+            )));
+        };
+        tail = if tail.as_os_str().is_empty() {
+            std::path::PathBuf::from(name)
+        } else {
+            Path::new(name).join(&tail)
+        };
+        ancestor = parent;
+    };
+    let normalised = if tail.as_os_str().is_empty() {
+        canonical_ancestor
+    } else {
+        canonical_ancestor.join(tail)
     };
     if !normalised.starts_with(&canonical_root) {
         return Err(Error::Backup(format!(
