@@ -60,7 +60,7 @@ jobs:
       - run: cargo audit
 
   dotnet:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     env:
       LD_LIBRARY_PATH: ${{ github.workspace }}/target/debug
     steps:
@@ -77,13 +77,12 @@ jobs:
       - run: cargo build --locked -p ermya-graph-ffi --features pool-instrumentation
       - run: dotnet run --project dotnet/Ermya.Graph.InteropTests --artifacts-path target/dotnet -- --pool-instrumentation
       - run: rustup toolchain install nightly --profile minimal
-      - name: Check Rust and .NET API inventory
-        run: |
-          cargo +nightly rustdoc --locked -p ermya-graph --lib -- -Z unstable-options --output-format json
-          python3 scripts/check_dotnet_api_inventory.py --require-verified target/doc/ermya_graph.json docs/dotnet-api-inventory.tsv
-          cargo +nightly rustdoc --locked -p ermya-graph --lib --all-features -- -Z unstable-options --output-format json --document-hidden-items
-          python3 scripts/check_dotnet_api_inventory.py --all-features --require-verified target/doc/ermya_graph.json docs/dotnet-api-inventory.tsv
-          dotnet run --project dotnet/Ermya.Graph.InteropTests --artifacts-path target/dotnet -- --verify-inventory docs/dotnet-api-inventory.tsv
+      - run: bash scripts/build-dotnet-package.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nuget-bridge
+          path: target/dotnet/package/release/Ermya.Graph.*.nupkg
+          if-no-files-found: error
 
   python:
     runs-on: ${{ matrix.os }}

@@ -2,7 +2,9 @@ ErmyaGraph Community contains components under two current licenses:
 
 1. MIT License
    - crates/ermya-graph
+   - crates/ermya-graph-ffi
    - crates/ermya-graph-python
+   - dotnet
 
    The full text is in crates/ermya-graph/LICENSE.
 
