@@ -1,0 +1,990 @@
+rust	kind	configuration	status	csharp	acceptance
+ermya_graph::AdjacencyPointer	struct	default	verified	AdjacencyPointer	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::AdjacencyPointer::incoming_page	struct_field	default	verified	AdjacencyPointer.IncomingPage	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::AdjacencyPointer::outgoing_page	struct_field	default	verified	AdjacencyPointer.OutgoingPage	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::AdminStatement	enum	default	verified	AdminStatement	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::AdminStatement::AlterUserAdmin	variant	default	verified	AdminStatement.AlterUserAdmin	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::AdminStatement::AlterUserAdmin::is_admin	struct_field	default	verified	AdminStatement.AlterUserAdmin.IsAdmin	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::AdminStatement::AlterUserAdmin::username	struct_field	default	verified	AdminStatement.AlterUserAdmin.Username	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::AdminStatement::AlterUserPassword	variant	default	verified	AdminStatement.AlterUserPassword	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::AdminStatement::AlterUserPassword::password	struct_field	default	verified	AdminStatement.AlterUserPassword.Password	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::AdminStatement::AlterUserPassword::username	struct_field	default	verified	AdminStatement.AlterUserPassword.Username	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::AdminStatement::AlterUserStatus	variant	default	verified	AdminStatement.AlterUserStatus	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::AdminStatement::AlterUserStatus::enabled	struct_field	default	verified	AdminStatement.AlterUserStatus.Enabled	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::AdminStatement::AlterUserStatus::username	struct_field	default	verified	AdminStatement.AlterUserStatus.Username	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::AdminStatement::CreateDatabase	variant	default	verified	AdminStatement.CreateDatabase	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::AdminStatement::CreateDatabase::if_not_exists	struct_field	default	verified	AdminStatement.CreateDatabase.IfNotExists	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::AdminStatement::CreateDatabase::name	struct_field	default	verified	AdminStatement.CreateDatabase.Name	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::AdminStatement::CreateDatabase::options	struct_field	default	verified	AdminStatement.CreateDatabase.Options	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::AdminStatement::CreateUser	variant	default	verified	AdminStatement.CreateUser	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::AdminStatement::CreateUser::password	struct_field	default	verified	AdminStatement.CreateUser.Password	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::AdminStatement::CreateUser::username	struct_field	default	verified	AdminStatement.CreateUser.Username	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::AdminStatement::DropDatabase	variant	default	verified	AdminStatement.DropDatabase	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::AdminStatement::DropDatabase::if_exists	struct_field	default	verified	AdminStatement.DropDatabase.IfExists	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::AdminStatement::DropDatabase::name	struct_field	default	verified	AdminStatement.DropDatabase.Name	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::AdminStatement::DropUser	variant	default	verified	AdminStatement.DropUser	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::AdminStatement::DropUser::username	struct_field	default	verified	AdminStatement.DropUser.Username	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::AdminStatement::Grant	variant	default	verified	AdminStatement.Grant	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::AdminStatement::Grant::level	struct_field	default	verified	AdminStatement.Grant.Level	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::AdminStatement::Grant::target	struct_field	default	verified	AdminStatement.Grant.Target	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::AdminStatement::Grant::username	struct_field	default	verified	AdminStatement.Grant.Username	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::AdminStatement::Revoke	variant	default	verified	AdminStatement.Revoke	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::AdminStatement::Revoke::target	struct_field	default	verified	AdminStatement.Revoke.Target	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::AdminStatement::Revoke::username	struct_field	default	verified	AdminStatement.Revoke.Username	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::AdminStatement::ShowDatabases	variant	default	verified	AdminStatement.ShowDatabases	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::AdminStatement::ShowGrants	variant	default	verified	AdminStatement.ShowGrants	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::AdminStatement::ShowGrants::filter_user	struct_field	default	verified	AdminStatement.ShowGrants.FilterUser	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::AdminStatement::ShowUsers	variant	default	verified	AdminStatement.ShowUsers	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::AppendOnlyDecl	struct	default	verified	AppendOnlyDecl	dotnet/Ermya.Graph.InteropTests/SchemaTests.cs
+ermya_graph::AppendOnlyDecl::label	struct_field	default	verified	AppendOnlyDecl.Label	dotnet/Ermya.Graph.InteropTests/SchemaTests.cs
+ermya_graph::AppendOnlyDecl::since_node_id	struct_field	default	verified	AppendOnlyDecl.SinceNodeId	dotnet/Ermya.Graph.InteropTests/SchemaTests.cs
+ermya_graph::BatchLimitKind	enum	default	verified	BatchLimitKind	dotnet/Ermya.Graph.InteropTests/GraphDiagnosticsTests.cs
+ermya_graph::BatchLimitKind::Bytes	variant	default	verified	BatchLimitKind.Bytes	dotnet/Ermya.Graph.InteropTests/GraphDiagnosticsTests.cs
+ermya_graph::BatchLimitKind::Operations	variant	default	verified	BatchLimitKind.Operations	dotnet/Ermya.Graph.InteropTests/GraphDiagnosticsTests.cs
+ermya_graph::ConstraintDecl	struct	default	verified	ConstraintDecl	dotnet/Ermya.Graph.InteropTests/SchemaTests.cs
+ermya_graph::ConstraintDecl::label	struct_field	default	verified	ConstraintDecl.Label	dotnet/Ermya.Graph.InteropTests/SchemaTests.cs
+ermya_graph::ConstraintDecl::prop	struct_field	default	verified	ConstraintDecl.Property	dotnet/Ermya.Graph.InteropTests/SchemaTests.cs
+ermya_graph::Direction	enum	default	verified	Direction	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::Direction::Both	variant	default	verified	Direction.Both	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::Direction::Incoming	variant	default	verified	Direction.Incoming	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::Direction::Outgoing	variant	default	verified	Direction.Outgoing	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::Edge	struct	default	verified	Edge	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::Edge::id	function	default	verified	Edge.Id	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::Edge::label	function	default	verified	Edge.Label	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::Edge::new_for_bench	function	benchmarks	hidden	N/A	Excluded by rustdoc visibility.
+ermya_graph::Edge::properties	function	default	verified	Edge.Properties	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::Edge::properties_mut	function	default	verified	Edge.Properties	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::Edge::set_label	function	default	verified	Edge.Label	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::Edge::source	function	default	verified	Edge.Source	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::Edge::target	function	default	verified	Edge.Target	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::EdgeId	struct	default	verified	EdgeId	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::EdgeId::as_u64	function	default	verified	EdgeId.Value	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::EdgeId::from_raw	function	default	verified	EdgeId.New	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::Error	enum	default	verified	ErmyaDiagnostic	dotnet/Ermya.Graph.InteropTests/GraphDiagnosticsTests.cs
+ermya_graph::Error::AppendOnlyLabelInTxn	variant	default	verified	ErmyaErrorKind.AppendOnlyLabelInTxn	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::Error::AppendOnlyLabelInTxn::label	struct_field	default	verified	ErmyaDiagnostic.Fields	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::Error::Backup	variant	default	verified	ErmyaErrorKind.Backup	dotnet/Ermya.Graph.InteropTests/RecoveryTests.cs
+ermya_graph::Error::BatchLimitExceeded	variant	default	verified	ErmyaErrorKind.BatchLimitExceeded	dotnet/Ermya.Graph.InteropTests/GraphDiagnosticsTests.cs
+ermya_graph::Error::BatchLimitExceeded::current	struct_field	default	verified	ErmyaDiagnostic.Fields	dotnet/Ermya.Graph.InteropTests/GraphDiagnosticsTests.cs
+ermya_graph::Error::BatchLimitExceeded::kind	struct_field	default	verified	ErmyaDiagnostic.Fields	dotnet/Ermya.Graph.InteropTests/GraphDiagnosticsTests.cs
+ermya_graph::Error::BatchLimitExceeded::limit	struct_field	default	verified	ErmyaDiagnostic.Fields	dotnet/Ermya.Graph.InteropTests/GraphDiagnosticsTests.cs
+ermya_graph::Error::BufferPoolExhausted	variant	default	verified	ErmyaErrorKind.BufferPoolExhausted	Diagnostic payload test in crates/ermya-graph-ffi/src/error_details.rs and C# discriminant check in dotnet/Ermya.Graph.InteropTests/ApiInventoryTests.cs. Fault constructed in the Rust ABI test.
+ermya_graph::Error::ChecksumMismatch	variant	default	verified	ErmyaErrorKind.ChecksumMismatch	dotnet/Ermya.Graph.InteropTests/RecoveryTests.cs
+ermya_graph::Error::ChecksumMismatch::actual	struct_field	default	verified	ErmyaDiagnostic.Fields	dotnet/Ermya.Graph.InteropTests/RecoveryTests.cs
+ermya_graph::Error::ChecksumMismatch::expected	struct_field	default	verified	ErmyaDiagnostic.Fields	dotnet/Ermya.Graph.InteropTests/RecoveryTests.cs
+ermya_graph::Error::ChecksumMismatch::file	struct_field	default	verified	ErmyaDiagnostic.Fields	dotnet/Ermya.Graph.InteropTests/RecoveryTests.cs
+ermya_graph::Error::ChecksumMismatch::page_id	struct_field	default	verified	ErmyaDiagnostic.Fields	dotnet/Ermya.Graph.InteropTests/RecoveryTests.cs
+ermya_graph::Error::ConstraintActivationPending	variant	default	verified	ErmyaErrorKind.ConstraintActivationPending	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::Error::ConstraintViolation	variant	default	verified	ErmyaErrorKind.ConstraintViolation	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::Error::ConstraintViolation::label	struct_field	default	verified	ErmyaDiagnostic.Fields	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::Error::ConstraintViolation::prop	struct_field	default	verified	ErmyaDiagnostic.Fields	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::Error::ConstraintViolation::value	struct_field	default	verified	ErmyaDiagnostic.Fields	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::Error::CorruptIndex	variant	default	verified	ErmyaErrorKind.CorruptIndex	dotnet/Ermya.Graph.InteropTests/SchemaTests.cs
+ermya_graph::Error::CorruptPage	variant	default	verified	ErmyaErrorKind.CorruptPage	dotnet/Ermya.Graph.InteropTests/RecoveryTests.cs
+ermya_graph::Error::CorruptPage::file	struct_field	default	verified	ErmyaDiagnostic.Fields	dotnet/Ermya.Graph.InteropTests/RecoveryTests.cs
+ermya_graph::Error::CorruptPage::page_id	struct_field	default	verified	ErmyaDiagnostic.Fields	dotnet/Ermya.Graph.InteropTests/RecoveryTests.cs
+ermya_graph::Error::CorruptPage::reason	struct_field	default	verified	ErmyaDiagnostic.Fields	dotnet/Ermya.Graph.InteropTests/RecoveryTests.cs
+ermya_graph::Error::DeleteConnectedNode	variant	default	verified	ErmyaErrorKind.DeleteConnectedNode	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::Error::DeleteConnectedNode::node	struct_field	default	verified	ErmyaDiagnostic.Fields	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::Error::DeleteConnectedNode::relationships	struct_field	default	verified	ErmyaDiagnostic.Fields	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::Error::DirtyStore	variant	default	verified	ErmyaErrorKind.DirtyStore	Diagnostic payload test in crates/ermya-graph-ffi/src/error_details.rs and C# discriminant check in dotnet/Ermya.Graph.InteropTests/ApiInventoryTests.cs. Fault constructed in the Rust ABI test.
+ermya_graph::Error::EdgeNotFound	variant	default	verified	ErmyaErrorKind.EdgeNotFound	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::Error::GqlCompileError	variant	default	verified	ErmyaErrorCode.GqlCompileError	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::Error::GqlMutationError	variant	default	verified	ErmyaErrorKind.GqlMutationError	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::Error::GqlSyntaxError	variant	default	verified	ErmyaErrorCode.GqlSyntaxError	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::Error::GqlSyntaxError::col	struct_field	default	verified	ErmyaException.Column	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::Error::GqlSyntaxError::line	struct_field	default	verified	ErmyaException.Line	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::Error::GqlSyntaxError::message	struct_field	default	verified	ErmyaException.Message	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::Error::GqlUnsupported	variant	default	verified	ErmyaErrorKind.GqlUnsupported	dotnet/Ermya.Graph.InteropTests/GraphAccessTests.cs
+ermya_graph::Error::IncompatibleVersion	variant	default	verified	ErmyaErrorKind.IncompatibleVersion	dotnet/Ermya.Graph.InteropTests/RecoveryTests.cs
+ermya_graph::Error::IncompatibleVersion::expected	struct_field	default	verified	ErmyaDiagnostic.Fields	dotnet/Ermya.Graph.InteropTests/RecoveryTests.cs
+ermya_graph::Error::IncompatibleVersion::found	struct_field	default	verified	ErmyaDiagnostic.Fields	dotnet/Ermya.Graph.InteropTests/RecoveryTests.cs
+ermya_graph::Error::InvalidCompositeKey	variant	default	verified	ErmyaErrorKind.InvalidCompositeKey	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::Error::InvalidEntityUpdate	variant	default	verified	ErmyaErrorKind.InvalidEntityUpdate	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::Error::InvalidMagic	variant	default	verified	ErmyaErrorKind.InvalidMagic	dotnet/Ermya.Graph.InteropTests/RecoveryTests.cs
+ermya_graph::Error::InvalidPattern	variant	default	verified	ErmyaErrorCode.InvalidPattern	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::Error::InvalidStringRef	variant	default	verified	ErmyaErrorKind.InvalidStringRef	Diagnostic payload test in crates/ermya-graph-ffi/src/error_details.rs and C# discriminant check in dotnet/Ermya.Graph.InteropTests/ApiInventoryTests.cs. Fault constructed in the Rust ABI test.
+ermya_graph::Error::Io	variant	default	verified	ErmyaErrorKind.Io	dotnet/Ermya.Graph.InteropTests/RecoveryTests.cs
+ermya_graph::Error::MissingPropertyBlob	variant	default	verified	ErmyaErrorKind.MissingPropertyBlob	Diagnostic payload test in crates/ermya-graph-ffi/src/error_details.rs and C# discriminant check in dotnet/Ermya.Graph.InteropTests/ApiInventoryTests.cs. Fault constructed in the Rust ABI test.
+ermya_graph::Error::MissingPropertyBlob::entity_id	struct_field	default	verified	ErmyaDiagnostic.Fields	Diagnostic payload test in crates/ermya-graph-ffi/src/error_details.rs and C# discriminant check in dotnet/Ermya.Graph.InteropTests/ApiInventoryTests.cs. Fault constructed in the Rust ABI test.
+ermya_graph::Error::MissingPropertyBlob::entity_kind	struct_field	default	verified	ErmyaDiagnostic.Fields	Diagnostic payload test in crates/ermya-graph-ffi/src/error_details.rs and C# discriminant check in dotnet/Ermya.Graph.InteropTests/ApiInventoryTests.cs. Fault constructed in the Rust ABI test.
+ermya_graph::Error::MissingPropertyBlob::page_id	struct_field	default	verified	ErmyaDiagnostic.Fields	Diagnostic payload test in crates/ermya-graph-ffi/src/error_details.rs and C# discriminant check in dotnet/Ermya.Graph.InteropTests/ApiInventoryTests.cs. Fault constructed in the Rust ABI test.
+ermya_graph::Error::MvccNotEnabled	variant	default	verified	ErmyaErrorKind.MvccNotEnabled	dotnet/Ermya.Graph.InteropTests/TxnViewTests.cs
+ermya_graph::Error::NodeNotFound	variant	default	verified	ErmyaErrorKind.NodeNotFound	dotnet/Ermya.Graph.InteropTests/GraphDiagnosticsTests.cs
+ermya_graph::Error::NotPersisted	variant	default	verified	ErmyaErrorKind.NotPersisted	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::Error::PatternVariableNotFound	variant	default	verified	ErmyaErrorCode.PatternVariableNotFound	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::Error::PrivateStorage	variant	default	verified	ErmyaErrorKind.PrivateStorage	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::Error::QuotaExceeded	variant	default	verified	ErmyaErrorKind.QuotaExceeded	dotnet/Ermya.Graph.InteropTests/HookTests.cs
+ermya_graph::Error::QuotaExceeded::current_bytes	struct_field	default	verified	ErmyaDiagnostic.Fields	dotnet/Ermya.Graph.InteropTests/HookTests.cs
+ermya_graph::Error::QuotaExceeded::limit_bytes	struct_field	default	verified	ErmyaDiagnostic.Fields	dotnet/Ermya.Graph.InteropTests/HookTests.cs
+ermya_graph::Error::QuotaExceeded::path	struct_field	default	verified	ErmyaDiagnostic.Fields	dotnet/Ermya.Graph.InteropTests/HookTests.cs
+ermya_graph::Error::RecordTooLarge	variant	default	verified	ErmyaErrorKind.RecordTooLarge	dotnet/Ermya.Graph.InteropTests/SchemaTests.cs
+ermya_graph::Error::RecordTooLarge::size	struct_field	default	verified	ErmyaDiagnostic.Fields	dotnet/Ermya.Graph.InteropTests/SchemaTests.cs
+ermya_graph::Error::SecondaryIndex	variant	default	verified	ErmyaErrorKind.SecondaryIndex	dotnet/Ermya.Graph.InteropTests/SecondaryIndexTests.cs
+ermya_graph::Error::TxnMemoryCapExceeded	variant	default	verified	ErmyaErrorKind.TxnMemoryCapExceeded	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::Error::TxnMemoryCapExceeded::cap_bytes	struct_field	default	verified	ErmyaDiagnostic.Fields	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::Error::TxnMemoryCapExceeded::txn_id	struct_field	default	verified	ErmyaDiagnostic.Fields	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::Error::TxnMemoryCapExceeded::used_bytes	struct_field	default	verified	ErmyaDiagnostic.Fields	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::Error::TxnNotActive	variant	default	verified	ErmyaErrorKind.TxnNotActive	dotnet/Ermya.Graph.InteropTests/TxnViewTests.cs
+ermya_graph::Error::WalCorrupt	variant	default	verified	ErmyaErrorKind.WalCorrupt	Diagnostic payload test in crates/ermya-graph-ffi/src/error_details.rs and C# discriminant check in dotnet/Ermya.Graph.InteropTests/ApiInventoryTests.cs. Fault constructed in the Rust ABI test.
+ermya_graph::Error::WriteConflict	variant	default	verified	ErmyaErrorKind.WriteConflict	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::FsyncCause	enum	default	verified	FsyncCause	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/HookTests.cs.
+ermya_graph::FsyncCause::BatchClose	variant	default	verified	FsyncCause.BatchClose	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/HookTests.cs.
+ermya_graph::FsyncCause::BatchClose::op_count	struct_field	default	verified	FsyncCause.BatchClose.OpCount	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/HookTests.cs.
+ermya_graph::FsyncCause::Individual	variant	default	verified	FsyncCause.Individual	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/HookTests.cs.
+ermya_graph::GqlMutationResult	struct	default	verified	GqlMutationResult	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::GqlMutationResult::contains_updates	function	default	verified	GqlMutationResult.ContainsUpdates	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::GqlMutationResult::edges_created	struct_field	default	verified	GqlMutationResult.EdgesCreated	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::GqlMutationResult::edges_deleted	struct_field	default	verified	GqlMutationResult.EdgesDeleted	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::GqlMutationResult::elements_changed	struct_field	default	verified	GqlMutationResult.ElementsChanged	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::GqlMutationResult::labels_added	struct_field	default	verified	GqlMutationResult.LabelsAdded	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::GqlMutationResult::nodes_created	struct_field	default	verified	GqlMutationResult.NodesCreated	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::GqlMutationResult::nodes_deleted	struct_field	default	verified	GqlMutationResult.NodesDeleted	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::GqlMutationResult::properties_set	struct_field	default	verified	GqlMutationResult.PropertiesSet	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::GqlNode	struct	default	verified	GqlNode	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::GqlNode::id	struct_field	default	verified	GqlNode.Id	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::GqlNode::labels	struct_field	default	verified	GqlNode.Labels	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::GqlNode::props	struct_field	default	verified	GqlNode.Props	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::GqlPath	struct	default	verified	GqlPath	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::GqlPath::nodes	struct_field	default	verified	GqlPath.Nodes	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::GqlPath::rels	struct_field	default	verified	GqlPath.Rels	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::GqlQuery	struct	default	verified	GqlQuery	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::GqlQuery::group_by	struct_field	default	verified	GqlQuery.GroupBy	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::GqlQuery::limit	struct_field	default	verified	GqlQuery.Limit	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::GqlQuery::match_clause	struct_field	default	verified	GqlQuery.MatchClause	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::GqlQuery::order_by	struct_field	default	verified	GqlQuery.OrderBy	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::GqlQuery::return_clause	struct_field	default	verified	GqlQuery.ReturnClause	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::GqlQuery::unwind_clause	struct_field	default	verified	GqlQuery.UnwindClause	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::GqlQuery::where_clause	struct_field	default	verified	GqlQuery.WhereClause	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::GqlRelationship	struct	default	verified	GqlRelationship	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::GqlRelationship::end_id	struct_field	default	verified	GqlRelationship.EndId	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::GqlRelationship::id	struct_field	default	verified	GqlRelationship.Id	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::GqlRelationship::props	struct_field	default	verified	GqlRelationship.Props	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::GqlRelationship::rel_type	struct_field	default	verified	GqlRelationship.RelType	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::GqlRelationship::start_id	struct_field	default	verified	GqlRelationship.StartId	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::GqlResult	type_alias	default	verified	GqlResult.Rows	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::GqlRow	type_alias	default	verified	IReadOnlyDictionary<string, GqlValue>	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::GqlStatement	enum	default	verified	GqlStatement	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::GqlStatement::Admin	variant	default	verified	GqlStatementKind.Admin	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::GqlStatement::Call	variant	default	verified	GqlStatementKind.Call	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::GqlStatement::ConstReturn	variant	default	verified	GqlStatement.ConstReturnAst	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::GqlStatement::Ddl	variant	default	verified	GqlStatementKind.Ddl	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::GqlStatement::Mutation	variant	default	verified	GqlStatement.MutationAst	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::GqlStatement::Pipeline	variant	default	verified	GqlStatement.PipelineAst	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::GqlStatement::Query	variant	default	verified	GqlStatement.QueryAst	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::GqlStatement::as_mutation	function	default	verified	GqlStatement.IntoMutation	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::GqlStatement::as_query	function	default	verified	GqlStatement.IntoQuery	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::GqlStatement::into_mutation	function	default	verified	GqlStatement.IntoMutation	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::GqlStatement::into_query	function	default	verified	GqlStatement.IntoQuery	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::GqlValue	enum	default	verified	GqlValue	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::GqlValue::Bool	variant	default	verified	GqlValue.Boolean	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::GqlValue::Float	variant	default	verified	GqlValue.Float	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::GqlValue::Int	variant	default	verified	GqlValue.Integer	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::GqlValue::List	variant	default	verified	GqlValue.List	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::GqlValue::Map	variant	default	verified	GqlValue.Map	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::GqlValue::Node	variant	default	verified	GqlValue.Node	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::GqlValue::Null	variant	default	verified	GqlValue.Null	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::GqlValue::Path	variant	default	verified	GqlValue.Path	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::GqlValue::Relationship	variant	default	verified	GqlValue.Relationship	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::GqlValue::Str	variant	default	verified	GqlValue.Text	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::Graph	struct	default	verified	Graph	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::Graph::add_edge	function	default	verified	Graph.AddEdge	Create a typed edge and reject a missing endpoint.
+ermya_graph::Graph::add_edge_in_txn	function	default	verified	Graph.AddEdgeInTransaction	Stage a directed edge and read its updated label within the transaction.
+ermya_graph::Graph::add_node	function	default	verified	Graph.AddNode	Add empty and typed properties and verify that the engine owns its values.
+ermya_graph::Graph::add_node_in_txn	function	default	verified	Graph.AddNodeInTransaction	Read a pending node in the writing snapshot and exclude it from older readers.
+ermya_graph::Graph::begin_batch	function	default	verified	Graph.BeginBatch	Write nodes and edges inside a native batch.
+ermya_graph::Graph::begin_txn	function	default	verified	Graph.BeginTransaction	Create isolated writer and reader snapshots.
+ermya_graph::Graph::commit_txn	function	default	verified	Graph.CommitTransaction	Publish writes to new readers and reject a stale writer with WriteConflict.
+ermya_graph::Graph::data_file_page_counts	function	pool-instrumentation	verified	Graph.DataFilePageCounts	dotnet/Ermya.Graph.InteropTests/GraphDiagnosticsTests.cs
+ermya_graph::Graph::declare_composite_node_key	function	default	verified	Graph.DeclareCompositeNodeKey	Reopen the graph and reject a duplicate composite key.
+ermya_graph::Graph::declare_unique_edge_type	function	default	verified	Graph.DeclareUniqueEdgeType	Reopen the graph and verify duplicate directed inserts reuse the ID.
+ermya_graph::Graph::edge	function	default	verified	Graph.Edge	Read an edge snapshot after reopening and report a missing edge after removal.
+ermya_graph::Graph::edge_count	function	default	verified	Graph.EdgeCount	Verify zero at open, one after reopen and zero after removal.
+ermya_graph::Graph::edge_in_txn	function	default	verified	Graph.EdgeInTransaction	Read a pending edge with its updated label.
+ermya_graph::Graph::edge_types	function	default	verified	Graph.EdgeTypes	Read the persisted edge type catalog after reopening.
+ermya_graph::Graph::edges_between	function	default	verified	Graph.EdgesBetween	Find the persisted edge for a directed pair and label.
+ermya_graph::Graph::edges_by_label	function	default	verified	Graph.EdgesByLabel	Find the relabeled edge after reopening.
+ermya_graph::Graph::enable_mvcc	function	default	verified	Graph.EnableMvcc	Enable explicit transactions after verifying that legacy mode rejects begin.
+ermya_graph::Graph::end_batch	function	default	verified	Graph.EndBatch	Close the outer batch, flush and reopen its writes.
+ermya_graph::Graph::flush	function	default	verified	Graph.Flush	Flush writes to disk and verify them after reopening.
+ermya_graph::Graph::has_edge	function	default	verified	Graph.HasEdge	Verify forward presence and reverse absence for a directed edge.
+ermya_graph::Graph::incoming_edges	function	default	verified	Graph.IncomingEdges	Read directed incoming edges and verify the empty result in the other direction.
+ermya_graph::Graph::incoming_edges_by_label	function	default	verified	Graph.IncomingEdgesByLabel	Verify a nonmatching label returns no incoming edges.
+ermya_graph::Graph::incoming_edges_by_label_in_txn	function	default	verified	Graph.IncomingEdgesByLabelInTransaction	dotnet/Ermya.Graph.InteropTests/GraphDiagnosticsTests.cs
+ermya_graph::Graph::incoming_edges_in_txn	function	default	verified	Graph.IncomingEdgesInTransaction	Read a pending edge on its destination.
+ermya_graph::Graph::lookup_secondary_index	function	default	verified	Graph.LookupSecondaryIndex	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/SecondaryIndexTests.cs.
+ermya_graph::Graph::lookup_secondary_index_in_txn	function	default	verified	Graph.LookupSecondaryIndexInTransaction	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/SecondaryIndexTests.cs.
+ermya_graph::Graph::max_node_by_property	function	default	verified	Graph.MaxNodeByProperty	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::Graph::mvcc_enabled	function	default	verified	Graph.MvccEnabled	Check that the engine reports MVCC after enabling it.
+ermya_graph::Graph::neighbors	function	default	verified	Graph.Neighbors	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::Graph::new	function	default	verified	Graph.New	Create an in-memory graph through P/Invoke and verify that it starts empty.
+ermya_graph::Graph::node	function	default	verified	Graph.Node	Copy typed property snapshots and retain them after disposing the native graph.
+ermya_graph::Graph::node_count	function	default	verified	Graph.NodeCount	Verify zero at open and two after two successful inserts through C#.
+ermya_graph::Graph::node_count_in_txn	function	default	verified	Graph.NodeCountInTransaction	Compare the writer count with an older snapshot.
+ermya_graph::Graph::node_exists	function	default	verified	Graph.NodeExists	Check presence before removal and absence afterward.
+ermya_graph::Graph::node_ids	function	default	verified	Graph.NodeIds	Verify both persisted IDs after reopening.
+ermya_graph::Graph::node_ids_in_txn	function	default	verified	Graph.NodeIdsInTransaction	Enumerate pending IDs visible in the writing snapshot.
+ermya_graph::Graph::node_in_txn	function	default	verified	Graph.NodeInTransaction	Read an uncommitted node and its label.
+ermya_graph::Graph::node_label	function	default	verified	Graph.NodeLabel	Round-trip empty and multibyte labels with embedded NUL; reject a missing unsigned ID.
+ermya_graph::Graph::node_labels	function	default	verified	Graph.NodeLabels	Read the persisted sorted label catalog after reopening.
+ermya_graph::Graph::node_projected	function	default	verified	Graph.NodeProjected	Preserve matching properties and accept missing, repeated and empty key selections.
+ermya_graph::Graph::node_visible	function	default	verified	Graph.NodeVisible	Check that pending public inserts stay invisible to autocommit.
+ermya_graph::Graph::node_visible_in_txn	function	default	verified	Graph.NodeVisibleInTransaction	Check that an older snapshot cannot see a later commit.
+ermya_graph::Graph::nodes_by_label	function	default	verified	Graph.NodesByLabel	Find the relabeled node after reopening.
+ermya_graph::Graph::nodes_by_label_and_property	function	default	verified	Graph.NodesByLabelAndProperty	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::Graph::nodes_by_label_and_property_range	function	default	verified	Graph.NodesByLabelAndPropertyRange	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::Graph::nodes_by_label_in_txn	function	default	verified	Graph.NodesByLabelInTransaction	Find a pending insert by label.
+ermya_graph::Graph::nodes_by_label_without_property	function	default	verified	Graph.NodesByLabelWithoutProperty	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::Graph::open	function	default	verified	Graph.Open	Reject a missing store with creation disabled and reopen a Unicode path.
+ermya_graph::Graph::open_with_hook	function	default	verified	Graph.OpenWithHook	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/HookTests.cs.
+ermya_graph::Graph::open_with_secondary_indexes	function	default	verified	Graph.OpenWithSecondaryIndexes	dotnet/Ermya.Graph.InteropTests/SecondaryIndexTests.cs
+ermya_graph::Graph::open_with_wal_observer	function	default	verified	Graph.OpenWithWalObserver	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/HookTests.cs.
+ermya_graph::Graph::outgoing_edges	function	default	verified	Graph.OutgoingEdges	Read the outgoing edge of a persisted node.
+ermya_graph::Graph::outgoing_edges_by_label	function	default	verified	Graph.OutgoingEdgesByLabel	Read the expected directed edge by its current label.
+ermya_graph::Graph::outgoing_edges_by_label_in_txn	function	default	verified	Graph.OutgoingEdgesByLabelInTransaction	Verify that a mismatched label excludes the pending edge.
+ermya_graph::Graph::outgoing_edges_in_txn	function	default	verified	Graph.OutgoingEdgesInTransaction	Read a pending edge on its source.
+ermya_graph::Graph::overflow_page_count	function	default	verified	Graph.OverflowPageCount	dotnet/Ermya.Graph.InteropTests/GraphDiagnosticsTests.cs
+ermya_graph::Graph::pattern	function	default	verified	Graph.Pattern	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::Graph::pending_version_chains	function	default	verified	Graph.PendingVersionChains	dotnet/Ermya.Graph.InteropTests/GraphDiagnosticsTests.cs
+ermya_graph::Graph::persist_schema	function	default	verified	Graph.PersistSchema	Persist indexes, constraints and extended declarations and verify a reopen.
+ermya_graph::Graph::pool_instrumentation	function	pool-instrumentation	verified	Graph.PoolInstrumentation	dotnet/Ermya.Graph.InteropTests/GraphDiagnosticsTests.cs
+ermya_graph::Graph::private_delete_in_txn	function	default	verified	Graph.PrivateDeleteInTransaction	Rollback staged deletion and preserve the committed value.
+ermya_graph::Graph::private_get	function	default	verified	Graph.PrivateGet	Distinguish a missing value and copy committed bytes.
+ermya_graph::Graph::private_get_in_txn	function	default	verified	Graph.PrivateGetInTransaction	Read the transaction’s pending binary write.
+ermya_graph::Graph::private_put_in_txn	function	default	verified	Graph.PrivatePutInTransaction	Keep a staged record private until commit.
+ermya_graph::Graph::read_edge_endpoints	function	default	verified	Graph.ReadEdgeEndpoints	dotnet/Ermya.Graph.InteropTests/GraphDiagnosticsTests.cs
+ermya_graph::Graph::read_edge_label_hash	function	default	verified	Graph.ReadEdgeLabelHash	dotnet/Ermya.Graph.InteropTests/GraphDiagnosticsTests.cs
+ermya_graph::Graph::rebuild_indexes	function	default	verified	Graph.RebuildIndexes	dotnet/Ermya.Graph.InteropTests/GraphDiagnosticsTests.cs
+ermya_graph::Graph::register_private_namespace	function	default	verified	Graph.RegisterPrivateNamespace	Create opaque capabilities and reject a capability from another graph.
+ermya_graph::Graph::register_secondary_index	function	default	verified	Graph.RegisterSecondaryIndex	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/SecondaryIndexTests.cs.
+ermya_graph::Graph::remove_edge	function	default	verified	Graph.RemoveEdge	Return the removed snapshot and verify the edge is absent.
+ermya_graph::Graph::remove_edge_in_txn	function	default	verified	Graph.RemoveEdgeInTransaction	Roll back a pending edge deletion.
+ermya_graph::Graph::remove_node	function	default	verified	Graph.RemoveNode	Return the removed snapshot and verify the node count.
+ermya_graph::Graph::remove_node_in_txn	function	default	verified	Graph.RemoveNodeInTransaction	Roll back a pending node deletion.
+ermya_graph::Graph::reset_pool_instrumentation	function	pool-instrumentation	verified	Graph.ResetPoolInstrumentation	dotnet/Ermya.Graph.InteropTests/GraphDiagnosticsTests.cs
+ermya_graph::Graph::reusable_overflow_page_count	function	default	verified	Graph.ReusableOverflowPageCount	dotnet/Ermya.Graph.InteropTests/GraphDiagnosticsTests.cs
+ermya_graph::Graph::rollback_txn	function	default	verified	Graph.RollbackTransaction	Discard pending creates and deletes without changing committed data.
+ermya_graph::Graph::schema_catalog	function	default	verified	Graph.SchemaCatalog	dotnet/Ermya.Graph.InteropTests/SchemaTests.cs
+ermya_graph::Graph::schema_catalog_mut	function	default	verified	Graph.SchemaCatalogMut	dotnet/Ermya.Graph.InteropTests/SchemaTests.cs
+ermya_graph::Graph::set_batch_limits	function	default	verified	Graph.SetBatchLimits	dotnet/Ermya.Graph.InteropTests/GraphDiagnosticsTests.cs
+ermya_graph::Graph::set_label_append_only	function	default	verified	Graph.SetLabelAppendOnly	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::Graph::set_txn_memory_cap	function	default	verified	Graph.SetTransactionMemoryCap	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::Graph::set_wal_observer_for_binding	function	all-features	hidden		Binding-only native adapter. Covered by the corresponding .NET entry point.
+ermya_graph::Graph::shortest_path	function	default	verified	Graph.ShortestPath	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::Graph::subgraph	function	default	verified	Graph.Subgraph	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::Graph::traverse	function	default	verified	Graph.Traverse	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::Graph::txn_is_active	function	default	verified	Graph.TransactionIsActive	Check that committed and rolled-back transactions have ended.
+ermya_graph::Graph::update_edge	function	default	verified	Graph.UpdateEdge	Persist updated properties and label, and reject endpoint changes.
+ermya_graph::Graph::update_edge_in_txn	function	default	verified	Graph.UpdateEdgeInTransaction	Read the updated edge in the transaction that changed it.
+ermya_graph::Graph::update_node	function	default	verified	Graph.UpdateNode	Persist a label change and verify the label index.
+ermya_graph::Graph::update_node_in_txn	function	default	verified	Graph.UpdateNodeInTransaction	Update one node in competing transactions and verify only the winner commits.
+ermya_graph::Graph::vacuum_once	function	default	verified	Graph.VacuumOnce	Run vacuum and verify committed node data and rollback remain intact.
+ermya_graph::Graph::verify_all_pages	function	default	verified	Graph.VerifyAllPages	dotnet/Ermya.Graph.InteropTests/GraphDiagnosticsTests.cs
+ermya_graph::Graph::weighted_shortest_path	function	default	verified	Graph.WeightedShortestPath	Verify unit weights, endpoint and direction semantics with the native library in dotnet/Ermya.Graph.InteropTests/Program.cs.
+ermya_graph::Graph::with_wal_observer	function	default	verified	Graph.WithWalObserver	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/HookTests.cs.
+ermya_graph::GraphAccess	trait	default	verified	IGraphAccess	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/GraphAccessTests.cs.
+ermya_graph::GraphAccess::add_edge	function	default	verified	IGraphAccess.AddEdge	dotnet/Ermya.Graph.InteropTests/GraphAccessTests.cs
+ermya_graph::GraphAccess::add_node	function	default	verified	IGraphAccess.AddNode	dotnet/Ermya.Graph.InteropTests/GraphAccessTests.cs
+ermya_graph::GraphAccess::adj_pointer	function	default	verified	IGraphAccess.AdjPointer	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::GraphAccess::edge	function	default	verified	IGraphReadAccess.Edge	dotnet/Ermya.Graph.InteropTests/GraphAccessTests.cs
+ermya_graph::GraphAccess::edge_count	function	default	verified	IGraphReadAccess.EdgeCount	dotnet/Ermya.Graph.InteropTests/GraphAccessTests.cs
+ermya_graph::GraphAccess::edges_by_label	function	default	verified	IGraphReadAccess.EdgesByLabel	dotnet/Ermya.Graph.InteropTests/GraphAccessTests.cs
+ermya_graph::GraphAccess::incoming_edges	function	default	verified	IGraphReadAccess.IncomingEdges	dotnet/Ermya.Graph.InteropTests/GraphAccessTests.cs
+ermya_graph::GraphAccess::incoming_edges_by_label	function	default	verified	IGraphReadAccess.IncomingEdgesByLabel	dotnet/Ermya.Graph.InteropTests/GraphAccessTests.cs
+ermya_graph::GraphAccess::max_node_by_property	function	default	verified	IGraphReadAccess.MaxNodeByProperty	dotnet/Ermya.Graph.InteropTests/GraphAccessTests.cs
+ermya_graph::GraphAccess::node	function	default	verified	IGraphReadAccess.Node	dotnet/Ermya.Graph.InteropTests/GraphAccessTests.cs
+ermya_graph::GraphAccess::node_count	function	default	verified	IGraphReadAccess.NodeCount	dotnet/Ermya.Graph.InteropTests/GraphAccessTests.cs
+ermya_graph::GraphAccess::node_exists	function	default	verified	IGraphReadAccess.NodeExists	dotnet/Ermya.Graph.InteropTests/GraphAccessTests.cs
+ermya_graph::GraphAccess::node_ids	function	default	verified	IGraphReadAccess.NodeIds	dotnet/Ermya.Graph.InteropTests/GraphAccessTests.cs
+ermya_graph::GraphAccess::node_label	function	default	verified	IGraphReadAccess.NodeLabel	dotnet/Ermya.Graph.InteropTests/GraphAccessTests.cs
+ermya_graph::GraphAccess::node_projected	function	default	verified	IGraphReadAccess.NodeProjected	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/GraphAccessTests.cs.
+ermya_graph::GraphAccess::node_visible	function	default	verified	IGraphReadAccess.NodeVisible	dotnet/Ermya.Graph.InteropTests/GraphAccessTests.cs
+ermya_graph::GraphAccess::nodes_by_label	function	default	verified	IGraphReadAccess.NodesByLabel	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/GraphAccessTests.cs.
+ermya_graph::GraphAccess::nodes_by_label_and_property	function	default	verified	IGraphReadAccess.NodesByLabelAndProperty	dotnet/Ermya.Graph.InteropTests/GraphAccessTests.cs
+ermya_graph::GraphAccess::nodes_by_label_and_property_range	function	default	verified	IGraphReadAccess.NodesByLabelAndPropertyRange	dotnet/Ermya.Graph.InteropTests/GraphAccessTests.cs
+ermya_graph::GraphAccess::nodes_by_label_without_property	function	default	verified	IGraphReadAccess.NodesByLabelWithoutProperty	dotnet/Ermya.Graph.InteropTests/GraphAccessTests.cs
+ermya_graph::GraphAccess::outgoing_edges	function	default	verified	IGraphReadAccess.OutgoingEdges	dotnet/Ermya.Graph.InteropTests/GraphAccessTests.cs
+ermya_graph::GraphAccess::outgoing_edges_by_label	function	default	verified	IGraphReadAccess.OutgoingEdgesByLabel	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/GraphAccessTests.cs.
+ermya_graph::GraphAccess::remove_edge	function	default	verified	IGraphAccess.RemoveEdge	dotnet/Ermya.Graph.InteropTests/GraphAccessTests.cs
+ermya_graph::GraphAccess::remove_node	function	default	verified	IGraphAccess.RemoveNode	dotnet/Ermya.Graph.InteropTests/GraphAccessTests.cs
+ermya_graph::GraphAccess::set_adj_pointer	function	default	verified	IGraphAccess.SetAdjPointer	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::GraphAccess::update_edge	function	default	verified	IGraphAccess.UpdateEdge	dotnet/Ermya.Graph.InteropTests/GraphAccessTests.cs
+ermya_graph::GraphAccess::update_node	function	default	verified	IGraphAccess.UpdateNode	dotnet/Ermya.Graph.InteropTests/GraphAccessTests.cs
+ermya_graph::GraphConfig	struct	default	verified	GraphConfig	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::GraphConfig::adj_cache_capacity	struct_field	default	verified	GraphConfig.AdjCacheCapacity	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::GraphConfig::create_if_missing	struct_field	default	verified	GraphConfig.CreateIfMissing	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::GraphConfig::memory_limit_bytes	struct_field	default	verified	GraphConfig.MemoryLimitBytes	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::GraphConfig::new	function	default	verified	new GraphConfig()	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::GraphConfig::wal_checkpoint_threshold_bytes	struct_field	default	verified	GraphConfig.WalCheckpointThresholdBytes	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::GraphConfig::wal_enabled	struct_field	default	verified	GraphConfig.WalEnabled	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::GraphConfig::without_wal	function	default	verified	GraphConfig.WithoutWal	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::IndexDecl	struct	default	verified	IndexDecl	dotnet/Ermya.Graph.InteropTests/SchemaTests.cs
+ermya_graph::IndexDecl::label	struct_field	default	verified	IndexDecl.Label	dotnet/Ermya.Graph.InteropTests/SchemaTests.cs
+ermya_graph::IndexDecl::prop	struct_field	default	verified	IndexDecl.Property	dotnet/Ermya.Graph.InteropTests/SchemaTests.cs
+ermya_graph::IndexEntity	enum	default	verified	IndexEntity	dotnet/Ermya.Graph.InteropTests/SecondaryIndexTests.cs
+ermya_graph::IndexEntity::Edge	variant	default	verified	IndexEntity.Edge	dotnet/Ermya.Graph.InteropTests/SecondaryIndexTests.cs
+ermya_graph::IndexEntity::Node	variant	default	verified	IndexEntity.Node	dotnet/Ermya.Graph.InteropTests/SecondaryIndexTests.cs
+ermya_graph::IndexEntity::id	function	default	verified	IndexEntity.Id	dotnet/Ermya.Graph.InteropTests/SecondaryIndexTests.cs
+ermya_graph::IndexEntityId	enum	default	verified	IndexEntityId	dotnet/Ermya.Graph.InteropTests/SecondaryIndexTests.cs
+ermya_graph::IndexEntityId::Edge	variant	default	verified	IndexEntityId.Edge	dotnet/Ermya.Graph.InteropTests/SecondaryIndexTests.cs
+ermya_graph::IndexEntityId::Node	variant	default	verified	IndexEntityId.Node	dotnet/Ermya.Graph.InteropTests/SecondaryIndexTests.cs
+ermya_graph::NeighborQuery	struct	default	verified	NeighborQuery	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::NeighborQuery::collect	function	default	verified	NeighborQuery.Collect	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::NeighborQuery::direction	function	default	verified	NeighborQuery.Direction	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::NeighborQuery::label	function	default	verified	NeighborQuery.Label	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::NeighborQuery::new	function	default	verified	NeighborQuery.New	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::NeighborQuery::node_ids	function	default	verified	NeighborQuery.NodeIds	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::Node	struct	default	verified	Node	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::Node::id	function	default	verified	Node.Id	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::Node::label	function	default	verified	Node.Label	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::Node::new_for_bench	function	benchmarks	hidden	N/A	Excluded by rustdoc visibility.
+ermya_graph::Node::properties	function	default	verified	Node.Properties	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::Node::properties_mut	function	default	verified	Node.Properties	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::Node::set_label	function	default	verified	Node.Label	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::NodeId	struct	default	verified	NodeId	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::NodeId::as_u64	function	default	verified	NodeId.Value	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::NodeId::from_raw	function	default	verified	NodeId.New	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::Path	struct	default	verified	GraphPath	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::Path::edges	function	default	verified	GraphPath.Edges	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::Path::end	function	default	verified	GraphPath.End	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::Path::is_empty	function	default	verified	GraphPath.IsEmpty	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::Path::len	function	default	verified	GraphPath.Length	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::Path::new	function	default	verified	GraphPath.New	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::Path::nodes	function	default	verified	GraphPath.Nodes	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::Path::push	function	default	verified	GraphPath.Push	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::Path::single	function	default	verified	GraphPath.Single	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::Path::start	function	default	verified	GraphPath.Start	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::PatternBuilder	struct	default	verified	PatternBuilder	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::PatternBuilder::edge	function	default	verified	PatternBuilder.Edge	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::PatternBuilder::edge_var	function	default	verified	PatternBuilder.EdgeVar	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::PatternBuilder::execute	function	default	verified	PatternBuilder.Execute	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::PatternBuilder::label	function	default	verified	PatternBuilder.Label	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::PatternBuilder::new	function	default	verified	PatternBuilder.New	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::PatternBuilder::node	function	default	verified	PatternBuilder.Node	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::PatternBuilder::project	function	default	verified	PatternBuilder.Project	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::PatternBuilder::where_edge_prop	function	default	verified	PatternBuilder.WhereEdgeProp	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::PatternBuilder::where_prop	function	default	verified	PatternBuilder.WhereProp	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::PatternMatch	struct	default	verified	PatternMatch	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::PatternMatch::empty	function	default	verified	PatternMatch.Empty	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::PatternMatch::get_edge	function	default	verified	PatternMatch.GetEdge	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::PatternMatch::get_node	function	default	verified	PatternMatch.GetNode	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::PatternMatch::merge	function	default	verified	PatternMatch.Merge	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::PatternMatchIter	struct	default	verified	IReadOnlyList<PatternMatch>	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::PrivateNamespace	struct	default	verified	PrivateNamespace	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::PrivateNamespace::name	function	default	verified	PrivateNamespace.Name	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::ProcedureKind	enum	default	verified	ProcedureKind	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::ProcedureKind::EdgeTypes	variant	default	verified	ProcedureKind.EdgeTypes	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::ProcedureKind::Restore	variant	default	verified	ProcedureKind.Restore	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::ProcedureKind::Snapshot	variant	default	verified	ProcedureKind.Snapshot	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::ProcedureKind::VertexLabels	variant	default	verified	ProcedureKind.VertexLabels	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::Properties	type_alias	default	verified	Properties	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::Property	enum	default	verified	Property	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::Property::Bool	variant	default	verified	Property.Boolean	Round-trip both Boolean values.
+ermya_graph::Property::Bytes	variant	default	verified	Property.Bytes	Round-trip empty and arbitrary binary buffers and verify ownership.
+ermya_graph::Property::F64	variant	default	verified	Property.Float	Round-trip negative zero and a NaN payload bit for bit.
+ermya_graph::Property::I64	variant	default	verified	Property.Integer	Round-trip both signed 64-bit limits.
+ermya_graph::Property::String	variant	default	verified	Property.Text	Round-trip multibyte text and embedded NUL.
+ermya_graph::Property::approx_heap_size	function	default	verified	Property.ApproxHeapSize	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::Property::as_bool	function	default	verified	Property.AsBool	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::Property::as_bytes	function	default	verified	Property.AsBytes	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::Property::as_f64	function	default	verified	Property.AsF64	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::Property::as_i64	function	default	verified	Property.AsI64	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::Property::as_str	function	default	verified	Property.AsStr	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::PropertyIndex	struct	default	verified	PropertyIndex	dotnet/Ermya.Graph.InteropTests/PropertyIndexTests.cs
+ermya_graph::PropertyIndex::clear	function	default	verified	PropertyIndex.Clear	dotnet/Ermya.Graph.InteropTests/PropertyIndexTests.cs
+ermya_graph::PropertyIndex::ids_with_property	function	default	verified	PropertyIndex.IdsWithProperty	dotnet/Ermya.Graph.InteropTests/PropertyIndexTests.cs
+ermya_graph::PropertyIndex::insert	function	default	verified	PropertyIndex.Insert	dotnet/Ermya.Graph.InteropTests/PropertyIndexTests.cs
+ermya_graph::PropertyIndex::insert_node	function	default	verified	PropertyIndex.InsertNode	dotnet/Ermya.Graph.InteropTests/PropertyIndexTests.cs
+ermya_graph::PropertyIndex::iter_i64_desc	function	default	verified	PropertyIndex.IterI64Desc	dotnet/Ermya.Graph.InteropTests/PropertyIndexTests.cs
+ermya_graph::PropertyIndex::lookup	function	default	verified	PropertyIndex.Lookup	dotnet/Ermya.Graph.InteropTests/PropertyIndexTests.cs
+ermya_graph::PropertyIndex::lookup_set	function	default	verified	PropertyIndex.LookupSet	dotnet/Ermya.Graph.InteropTests/PropertyIndexTests.cs
+ermya_graph::PropertyIndex::new	function	default	verified	PropertyIndex.New	dotnet/Ermya.Graph.InteropTests/PropertyIndexTests.cs
+ermya_graph::PropertyIndex::range_i64	function	default	verified	PropertyIndex.RangeI64	dotnet/Ermya.Graph.InteropTests/PropertyIndexTests.cs
+ermya_graph::PropertyIndex::remove	function	default	verified	PropertyIndex.Remove	dotnet/Ermya.Graph.InteropTests/PropertyIndexTests.cs
+ermya_graph::PropertyIndex::remove_node	function	default	verified	PropertyIndex.RemoveNode	dotnet/Ermya.Graph.InteropTests/PropertyIndexTests.cs
+ermya_graph::QuotaHook	type_alias	default	verified	QuotaHook	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/HookTests.cs.
+ermya_graph::Result	type_alias	default	verified	ErmyaException	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::SchemaCatalog	struct	default	verified	SchemaCatalog	dotnet/Ermya.Graph.InteropTests/SchemaTests.cs
+ermya_graph::SchemaCatalog::add_index	function	default	verified	Graph.AddIndex	Persist the catalog, reopen, check membership and remove the declaration.
+ermya_graph::SchemaCatalog::add_unique_constraint	function	default	verified	Graph.AddUniqueConstraint	Persist the catalog, reopen, check membership and remove the declaration.
+ermya_graph::SchemaCatalog::append_only_labels	function	default	verified	SchemaCatalog.AppendOnlyLabels	dotnet/Ermya.Graph.InteropTests/SchemaTests.cs
+ermya_graph::SchemaCatalog::append_only_since	function	default	verified	SchemaCatalog.AppendOnlySince	dotnet/Ermya.Graph.InteropTests/SchemaTests.cs
+ermya_graph::SchemaCatalog::constraints	function	default	verified	SchemaCatalog.Constraints	dotnet/Ermya.Graph.InteropTests/SchemaTests.cs
+ermya_graph::SchemaCatalog::has_index	function	default	verified	Graph.HasIndex	Persist the catalog, reopen, check membership and remove the declaration.
+ermya_graph::SchemaCatalog::has_unique_constraint	function	default	verified	Graph.HasUniqueConstraint	Persist the catalog, reopen, check membership and remove the declaration.
+ermya_graph::SchemaCatalog::indexes	function	default	verified	SchemaCatalog.Indexes	dotnet/Ermya.Graph.InteropTests/SchemaTests.cs
+ermya_graph::SchemaCatalog::is_label_append_only	function	default	verified	SchemaCatalog.IsLabelAppendOnly	dotnet/Ermya.Graph.InteropTests/SchemaTests.cs
+ermya_graph::SchemaCatalog::mark_label_append_only	function	default	verified	SchemaCatalogEditor.MarkLabelAppendOnly	dotnet/Ermya.Graph.InteropTests/SchemaTests.cs
+ermya_graph::SchemaCatalog::new	function	default	verified	SchemaCatalog.New	dotnet/Ermya.Graph.InteropTests/SchemaTests.cs
+ermya_graph::SchemaCatalog::remove_index	function	default	verified	Graph.RemoveIndex	Persist the catalog, reopen, check membership and remove the declaration.
+ermya_graph::SchemaCatalog::remove_unique_constraint	function	default	verified	Graph.RemoveUniqueConstraint	Persist the catalog, reopen, check membership and remove the declaration.
+ermya_graph::SchemaCatalog::unmark_label_append_only	function	default	verified	SchemaCatalogEditor.UnmarkLabelAppendOnly	dotnet/Ermya.Graph.InteropTests/SchemaTests.cs
+ermya_graph::SecondaryIndex	trait	default	verified	ISecondaryIndex	dotnet/Ermya.Graph.InteropTests/SecondaryIndexTests.cs
+ermya_graph::SecondaryIndex::apply	function	default	verified	ISecondaryIndex.Apply	dotnet/Ermya.Graph.InteropTests/SecondaryIndexTests.cs
+ermya_graph::SecondaryIndex::clear	function	default	verified	ISecondaryIndex.Clear	dotnet/Ermya.Graph.InteropTests/SecondaryIndexTests.cs
+ermya_graph::SecondaryIndex::keys	function	default	verified	ISecondaryIndex.Keys	dotnet/Ermya.Graph.InteropTests/SecondaryIndexTests.cs
+ermya_graph::SecondaryIndex::lookup	function	default	verified	ISecondaryIndex.Lookup	dotnet/Ermya.Graph.InteropTests/SecondaryIndexTests.cs
+ermya_graph::SecondaryIndex::name	function	default	verified	ISecondaryIndex.Name	dotnet/Ermya.Graph.InteropTests/SecondaryIndexTests.cs
+ermya_graph::SecretPlainPassword	struct	default	verified	SecretPlainPassword	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::SecretPlainPassword::as_bytes	function	default	verified	SecretPlainPassword.CopyBytes	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::SecretPlainPassword::into_bytes	function	default	verified	SecretPlainPassword.IntoBytes	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::SecretPlainPassword::new	function	default	verified	SecretPlainPassword.New	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::SharedGraph	struct	default	verified	SharedGraph	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::SharedGraph::new	function	default	verified	Graph.Share	Transfer and invalidate the source graph.
+ermya_graph::SharedGraph::read	function	default	verified	SharedGraph.Read	Run simultaneous read callbacks and expire each view at return.
+ermya_graph::SharedGraph::write	function	default	verified	SharedGraph.Write	Serialize writes, release the native guard after exceptions and reject same-thread reentry.
+ermya_graph::ShortestPathQuery	struct	default	verified	ShortestPathQuery	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::ShortestPathQuery::direction	function	default	verified	ShortestPathQuery.Direction	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::ShortestPathQuery::find	function	default	verified	ShortestPathQuery.Find	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::ShortestPathQuery::label	function	default	verified	ShortestPathQuery.Label	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::Strategy	enum	default	verified	TraversalBuilder	dotnet/Ermya.Graph.InteropTests/QueryTests.cs
+ermya_graph::Strategy::Bfs	variant	default	verified	TraversalBuilder.Bfs	dotnet/Ermya.Graph.InteropTests/QueryTests.cs
+ermya_graph::Strategy::Dfs	variant	default	verified	TraversalBuilder.Dfs	dotnet/Ermya.Graph.InteropTests/QueryTests.cs
+ermya_graph::Subgraph	struct	default	verified	Subgraph	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::Subgraph::edge_count	function	default	verified	Subgraph.EdgeCount	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::Subgraph::edges	function	default	verified	Subgraph.Edges	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::Subgraph::is_empty	function	default	verified	Subgraph.IsEmpty	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::Subgraph::node_count	function	default	verified	Subgraph.NodeCount	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::Subgraph::nodes	function	default	verified	Subgraph.Nodes	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::SubgraphQuery	struct	default	verified	SubgraphQuery	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::SubgraphQuery::direction	function	default	verified	SubgraphQuery.Direction	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::SubgraphQuery::extract	function	default	verified	SubgraphQuery.Extract	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::SubgraphQuery::label	function	default	verified	SubgraphQuery.Label	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::SubgraphQuery::max_depth	function	default	verified	SubgraphQuery.MaxDepth	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::SubgraphQuery::new	function	default	verified	SubgraphQuery.New	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::TraversalBuilder	struct	default	verified	TraversalBuilder	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::TraversalBuilder::bfs	function	default	verified	TraversalBuilder.Bfs	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::TraversalBuilder::collect	function	default	verified	TraversalBuilder.Collect	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::TraversalBuilder::collect_paths	function	default	verified	TraversalBuilder.CollectPaths	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::TraversalBuilder::dfs	function	default	verified	TraversalBuilder.Dfs	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::TraversalBuilder::direction	function	default	verified	TraversalBuilder.Direction	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::TraversalBuilder::label	function	default	verified	TraversalBuilder.Label	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::TraversalBuilder::max_depth	function	default	verified	TraversalBuilder.MaxDepth	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::TraversalBuilder::new	function	default	verified	TraversalBuilder.New	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::WalObserver	type_alias	default	verified	WalObserver	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/HookTests.cs.
+ermya_graph::WalReadResult	struct	default	verified	WalReadResult	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalReadResult::committed_txn_ids	struct_field	default	verified	WalReadResult.CommittedTxnIds	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalReadResult::records	struct_field	default	verified	WalReadResult.Records	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalReadResult::skipped_corrupt_regions	struct_field	default	verified	WalReadResult.SkippedCorruptRegions	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalReader	struct	default	verified	WalReader	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalReader::next_for_binding	function	all-features	hidden		Binding-only native adapter. Covered by the corresponding .NET entry point.
+ermya_graph::WalReader::open	function	default	verified	WalReader.Open	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalReader::read_all	function	default	verified	WalReader.ReadAll	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalReader::records	function	default	verified	WalReader.Records	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord	enum	default	verified	WalRecord	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::Begin	variant	default	verified	WalRecord.Begin	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::Begin::lsn	struct_field	default	verified	WalRecord.Begin.Lsn	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::Begin::txn_id	struct_field	default	verified	WalRecord.Begin.TxnId	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::Checkpoint	variant	default	verified	WalRecord.Checkpoint	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::Checkpoint::lsn	struct_field	default	verified	WalRecord.Checkpoint.Lsn	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::Commit	variant	default	verified	WalRecord.Commit	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::Commit::lsn	struct_field	default	verified	WalRecord.Commit.Lsn	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::Commit::txn_id	struct_field	default	verified	WalRecord.Commit.TxnId	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::FreeListState	variant	default	verified	WalRecord.FreeListState	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::FreeListState::directory_head	struct_field	default	verified	WalRecord.FreeListState.DirectoryHead	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::FreeListState::file_index	struct_field	default	verified	WalRecord.FreeListState.FileIndex	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::FreeListState::free_count	struct_field	default	verified	WalRecord.FreeListState.FreeCount	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::FreeListState::lsn	struct_field	default	verified	WalRecord.FreeListState.Lsn	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::FreeListState::spare_page	struct_field	default	verified	WalRecord.FreeListState.SparePage	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::PrivateWrite	variant	default	verified	WalRecord.PrivateWrite	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::PrivateWrite::key	struct_field	default	verified	WalRecord.PrivateWrite.Key	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::PrivateWrite::lsn	struct_field	default	verified	WalRecord.PrivateWrite.Lsn	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::PrivateWrite::namespace	struct_field	default	verified	WalRecord.PrivateWrite.Namespace	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::PrivateWrite::txn_id	struct_field	default	verified	WalRecord.PrivateWrite.TxnId	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::PrivateWrite::value	struct_field	default	verified	WalRecord.PrivateWrite.Value	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::Rollback	variant	default	verified	WalRecord.Rollback	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::Rollback::lsn	struct_field	default	verified	WalRecord.Rollback.Lsn	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::Rollback::txn_id	struct_field	default	verified	WalRecord.Rollback.TxnId	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::TombstoneEdge	variant	default	verified	WalRecord.TombstoneEdge	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::TombstoneEdge::edge_id	struct_field	default	verified	WalRecord.TombstoneEdge.EdgeId	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::TombstoneEdge::lsn	struct_field	default	verified	WalRecord.TombstoneEdge.Lsn	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::TombstoneEdge::txn_id	struct_field	default	verified	WalRecord.TombstoneEdge.TxnId	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::TombstoneNode	variant	default	verified	WalRecord.TombstoneNode	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::TombstoneNode::lsn	struct_field	default	verified	WalRecord.TombstoneNode.Lsn	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::TombstoneNode::node_id	struct_field	default	verified	WalRecord.TombstoneNode.NodeId	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::TombstoneNode::txn_id	struct_field	default	verified	WalRecord.TombstoneNode.TxnId	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::WriteAdjPage	variant	default	verified	WalRecord.WriteAdjPage	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::WriteAdjPage::data	struct_field	default	verified	WalRecord.WriteAdjPage.Data	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::WriteAdjPage::lsn	struct_field	default	verified	WalRecord.WriteAdjPage.Lsn	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::WriteAdjPage::page_id	struct_field	default	verified	WalRecord.WriteAdjPage.PageId	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::WriteAdjPage::txn_id	struct_field	default	verified	WalRecord.WriteAdjPage.TxnId	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::WriteEdge	variant	default	verified	WalRecord.WriteEdge	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::WriteEdge::lsn	struct_field	default	verified	WalRecord.WriteEdge.Lsn	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::WriteEdge::page_id	struct_field	default	verified	WalRecord.WriteEdge.PageId	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::WriteEdge::slot	struct_field	default	verified	WalRecord.WriteEdge.Slot	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::WriteEdge::slot_idx	struct_field	default	verified	WalRecord.WriteEdge.SlotIdx	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::WriteEdge::txn_id	struct_field	default	verified	WalRecord.WriteEdge.TxnId	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::WriteNode	variant	default	verified	WalRecord.WriteNode	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::WriteNode::lsn	struct_field	default	verified	WalRecord.WriteNode.Lsn	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::WriteNode::page_id	struct_field	default	verified	WalRecord.WriteNode.PageId	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::WriteNode::slot	struct_field	default	verified	WalRecord.WriteNode.Slot	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::WriteNode::slot_idx	struct_field	default	verified	WalRecord.WriteNode.SlotIdx	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::WriteNode::txn_id	struct_field	default	verified	WalRecord.WriteNode.TxnId	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::WriteOverflowPage	variant	default	verified	WalRecord.WriteOverflowPage	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::WriteOverflowPage::data	struct_field	default	verified	WalRecord.WriteOverflowPage.Data	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::WriteOverflowPage::lsn	struct_field	default	verified	WalRecord.WriteOverflowPage.Lsn	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::WriteOverflowPage::page_id	struct_field	default	verified	WalRecord.WriteOverflowPage.PageId	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::WriteOverflowPage::txn_id	struct_field	default	verified	WalRecord.WriteOverflowPage.TxnId	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::WriteStringPage	variant	default	verified	WalRecord.WriteStringPage	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::WriteStringPage::data	struct_field	default	verified	WalRecord.WriteStringPage.Data	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::WriteStringPage::lsn	struct_field	default	verified	WalRecord.WriteStringPage.Lsn	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::WriteStringPage::page_id	struct_field	default	verified	WalRecord.WriteStringPage.PageId	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::WriteStringPage::txn_id	struct_field	default	verified	WalRecord.WriteStringPage.TxnId	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecord::lsn	function	default	verified	WalRecord.Lsn	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecordIter	struct	default	verified	WalRecordIter	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalRecordIter::skipped_count	function	default	verified	WalRecordIter.SkippedCount	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalWriter	struct	default	verified	WalWriter	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalWriter::append	function	default	verified	WalWriter.Append	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalWriter::bytes_written	function	default	verified	WalWriter.BytesWritten	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalWriter::next_lsn	function	default	verified	WalWriter.NextLsn	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalWriter::open	function	default	verified	WalWriter.Open	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalWriter::sync	function	default	verified	WalWriter.Sync	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WalWriter::truncate	function	default	verified	WalWriter.Truncate	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/WalTests.cs.
+ermya_graph::WeightedPathQuery	struct	default	verified	WeightedPathQuery	Verify unit weights, endpoint and direction semantics with the native library in dotnet/Ermya.Graph.InteropTests/Program.cs.
+ermya_graph::WeightedPathQuery::direction	function	default	verified	WeightedPathQuery.Direction	Verify unit weights, endpoint and direction semantics with the native library in dotnet/Ermya.Graph.InteropTests/Program.cs.
+ermya_graph::WeightedPathQuery::find	function	default	verified	WeightedPathQuery.Find	Verify unit weights, endpoint and direction semantics with the native library in dotnet/Ermya.Graph.InteropTests/Program.cs.
+ermya_graph::WeightedPathQuery::label	function	default	verified	WeightedPathQuery.Label	Verify unit weights, endpoint and direction semantics with the native library in dotnet/Ermya.Graph.InteropTests/Program.cs.
+ermya_graph::WeightedPathQuery::weight	function	default	verified	WeightedPathQuery.Weight	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::backup	module	default	verified	Backup	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/RecoveryTests.cs.
+ermya_graph::backup::ReconcileOutcome	enum	default	verified	ReconcileOutcome	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/RecoveryTests.cs.
+ermya_graph::backup::ReconcileOutcome::Clean	variant	default	verified	ReconcileOutcome.Clean	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/RecoveryTests.cs.
+ermya_graph::backup::ReconcileOutcome::RemovedResidual	variant	default	verified	ReconcileOutcome.RemovedResidual	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/RecoveryTests.cs.
+ermya_graph::backup::ReconcileOutcome::RolledBackFromBackup	variant	default	verified	ReconcileOutcome.RolledBackFromBackup	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/RecoveryTests.cs.
+ermya_graph::backup::RestoreError	enum	default	verified	ErmyaErrorCode	Restore outcome tests in dotnet/Ermya.Graph.InteropTests/RecoveryTests.cs and rollback failure status in crates/ermya-graph-ffi/src/backup.rs.
+ermya_graph::backup::RestoreError::CopyFailed	variant	default	verified	ErmyaErrorCode.RestoreCopyFailed	dotnet/Ermya.Graph.InteropTests/RecoveryTests.cs
+ermya_graph::backup::RestoreError::RollbackFailed	variant	default	verified	ErmyaErrorCode.RestoreRollbackFailed	Rust rollback failure test in crates/ermya-graph/src/backup.rs, wire status in crates/ermya-graph-ffi/src/backup.rs and C# discriminant in dotnet/Ermya.Graph.InteropTests/ApiInventoryTests.cs.
+ermya_graph::backup::RestoreError::SourceInvalid	variant	default	verified	ErmyaErrorCode.RestoreSourceInvalid	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/RecoveryTests.cs.
+ermya_graph::backup::RestoreError::ValidationFailed	variant	default	verified	ErmyaErrorCode.RestoreValidationFailed	dotnet/Ermya.Graph.InteropTests/RecoveryTests.cs
+ermya_graph::backup::copy_db_files_atomic	function	default	verified	Backup.CopyDbFilesAtomic	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/RecoveryTests.cs.
+ermya_graph::backup::reconcile_restore_artifacts	function	default	verified	Backup.ReconcileRestoreArtifacts	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/RecoveryTests.cs.
+ermya_graph::backup::restore_db_files_atomic	function	default	verified	Backup.RestoreDbFilesAtomic	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/RecoveryTests.cs.
+ermya_graph::backup::validate_db_name	function	default	verified	Backup.ValidateDbName	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/RecoveryTests.cs.
+ermya_graph::backup::validate_path_under	function	default	verified	Backup.ValidatePathUnder	Exercise the contract against the native library in dotnet/Ermya.Graph.InteropTests/RecoveryTests.cs.
+ermya_graph::call	module	default	verified	Procedures	dotnet/Ermya.Graph.InteropTests/QueryTests.cs
+ermya_graph::call::ProcedureKind	enum	default	verified	ProcedureKind	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::call::ProcedureKind::EdgeTypes	variant	default	verified	ProcedureKind.EdgeTypes	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::call::ProcedureKind::Restore	variant	default	verified	ProcedureKind.Restore	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::call::ProcedureKind::Snapshot	variant	default	verified	ProcedureKind.Snapshot	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::call::ProcedureKind::VertexLabels	variant	default	verified	ProcedureKind.VertexLabels	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::call::resolve_procedure	function	default	verified	Procedures.ResolveProcedure	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::compile_match_bindings	function	default	verified	Graph.CompileMatchBindings	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::compile_match_for_mutation	function	default	verified	Graph.CompileMatchForMutation	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::eval_set_value	function	doc-hidden	hidden	N/A	Excluded by rustdoc visibility.
+ermya_graph::gql	module	default	verified	GqlStatement	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::AccessLevelAst	enum	default	verified	AccessLevelAst	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::AccessLevelAst::Read	variant	default	verified	AccessLevelAst.Read	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::AccessLevelAst::ReadWrite	variant	default	verified	AccessLevelAst.ReadWrite	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::AdminStatement	enum	default	verified	AdminStatement	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::AdminStatement::AlterUserAdmin	variant	default	verified	AdminStatement.AlterUserAdmin	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::AdminStatement::AlterUserAdmin::is_admin	struct_field	default	verified	AdminStatement.AlterUserAdmin.IsAdmin	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::AdminStatement::AlterUserAdmin::username	struct_field	default	verified	AdminStatement.AlterUserAdmin.Username	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::AdminStatement::AlterUserPassword	variant	default	verified	AdminStatement.AlterUserPassword	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::AdminStatement::AlterUserPassword::password	struct_field	default	verified	AdminStatement.AlterUserPassword.Password	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::AdminStatement::AlterUserPassword::username	struct_field	default	verified	AdminStatement.AlterUserPassword.Username	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::AdminStatement::AlterUserStatus	variant	default	verified	AdminStatement.AlterUserStatus	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::AdminStatement::AlterUserStatus::enabled	struct_field	default	verified	AdminStatement.AlterUserStatus.Enabled	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::AdminStatement::AlterUserStatus::username	struct_field	default	verified	AdminStatement.AlterUserStatus.Username	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::AdminStatement::CreateDatabase	variant	default	verified	AdminStatement.CreateDatabase	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::AdminStatement::CreateDatabase::if_not_exists	struct_field	default	verified	AdminStatement.CreateDatabase.IfNotExists	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::AdminStatement::CreateDatabase::name	struct_field	default	verified	AdminStatement.CreateDatabase.Name	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::AdminStatement::CreateDatabase::options	struct_field	default	verified	AdminStatement.CreateDatabase.Options	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::AdminStatement::CreateUser	variant	default	verified	AdminStatement.CreateUser	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::AdminStatement::CreateUser::password	struct_field	default	verified	AdminStatement.CreateUser.Password	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::AdminStatement::CreateUser::username	struct_field	default	verified	AdminStatement.CreateUser.Username	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::AdminStatement::DropDatabase	variant	default	verified	AdminStatement.DropDatabase	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::AdminStatement::DropDatabase::if_exists	struct_field	default	verified	AdminStatement.DropDatabase.IfExists	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::AdminStatement::DropDatabase::name	struct_field	default	verified	AdminStatement.DropDatabase.Name	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::AdminStatement::DropUser	variant	default	verified	AdminStatement.DropUser	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::AdminStatement::DropUser::username	struct_field	default	verified	AdminStatement.DropUser.Username	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::AdminStatement::Grant	variant	default	verified	AdminStatement.Grant	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::AdminStatement::Grant::level	struct_field	default	verified	AdminStatement.Grant.Level	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::AdminStatement::Grant::target	struct_field	default	verified	AdminStatement.Grant.Target	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::AdminStatement::Grant::username	struct_field	default	verified	AdminStatement.Grant.Username	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::AdminStatement::Revoke	variant	default	verified	AdminStatement.Revoke	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::AdminStatement::Revoke::target	struct_field	default	verified	AdminStatement.Revoke.Target	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::AdminStatement::Revoke::username	struct_field	default	verified	AdminStatement.Revoke.Username	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::AdminStatement::ShowDatabases	variant	default	verified	AdminStatement.ShowDatabases	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::AdminStatement::ShowGrants	variant	default	verified	AdminStatement.ShowGrants	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::AdminStatement::ShowGrants::filter_user	struct_field	default	verified	AdminStatement.ShowGrants.FilterUser	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::AdminStatement::ShowUsers	variant	default	verified	AdminStatement.ShowUsers	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::AggFunc	enum	default	verified	AggFunc	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::AggFunc::Avg	variant	default	verified	AggFunc.Avg	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::AggFunc::Collect	variant	default	verified	AggFunc.Collect	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::AggFunc::Count	variant	default	verified	AggFunc.Count	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::AggFunc::Max	variant	default	verified	AggFunc.Max	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::AggFunc::Min	variant	default	verified	AggFunc.Min	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::AggFunc::Sum	variant	default	verified	AggFunc.Sum	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::BinOp	enum	default	verified	BinOp	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::BinOp::Add	variant	default	verified	BinOp.Add	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::BinOp::And	variant	default	verified	BinOp.And	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::BinOp::Contains	variant	default	verified	BinOp.Contains	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::BinOp::Div	variant	default	verified	BinOp.Div	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::BinOp::EndsWith	variant	default	verified	BinOp.EndsWith	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::BinOp::Eq	variant	default	verified	BinOp.Eq	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::BinOp::Gt	variant	default	verified	BinOp.Gt	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::BinOp::GtEq	variant	default	verified	BinOp.GtEq	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::BinOp::In	variant	default	verified	BinOp.In	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::BinOp::Lt	variant	default	verified	BinOp.Lt	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::BinOp::LtEq	variant	default	verified	BinOp.LtEq	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::BinOp::Mul	variant	default	verified	BinOp.Mul	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::BinOp::NotEq	variant	default	verified	BinOp.NotEq	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::BinOp::Or	variant	default	verified	BinOp.Or	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::BinOp::StartsWith	variant	default	verified	BinOp.StartsWith	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::BinOp::Sub	variant	default	verified	BinOp.Sub	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::CallStatement	struct	default	verified	CallStatement	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::CallStatement::args	struct_field	default	verified	CallStatement.Args	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::CallStatement::namespace	struct_field	default	verified	CallStatement.Namespace	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::CallStatement::procedure	struct_field	default	verified	CallStatement.Procedure	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::CallStatement::return_clause	struct_field	default	verified	CallStatement.ReturnClause	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::CallStatement::unwind	struct_field	default	verified	CallStatement.Unwind	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::CallStatement::yield_col	struct_field	default	verified	CallStatement.YieldCol	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::ConstReturnQuery	struct	default	verified	ConstReturnQuery	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::ConstReturnQuery::distinct	struct_field	default	verified	ConstReturnQuery.Distinct	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::ConstReturnQuery::items	struct_field	default	verified	ConstReturnQuery.Items	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::ConstReturnQuery::limit	struct_field	default	verified	ConstReturnQuery.Limit	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::ConstReturnQuery::skip	struct_field	default	verified	ConstReturnQuery.Skip	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::CreateClause	struct	default	verified	CreateClause	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::CreateClause::patterns	struct_field	default	verified	CreateClause.Patterns	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::CreatePattern	enum	default	verified	CreatePattern	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::CreatePattern::Edge	variant	default	verified	CreatePattern.Edge	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::CreatePattern::Edge::rel_label	struct_field	default	verified	CreatePattern.Edge.RelLabel	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::CreatePattern::Edge::rel_props	struct_field	default	verified	CreatePattern.Edge.RelProps	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::CreatePattern::Edge::source_var	struct_field	default	verified	CreatePattern.Edge.SourceVar	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::CreatePattern::Edge::target_var	struct_field	default	verified	CreatePattern.Edge.TargetVar	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::CreatePattern::Node	variant	default	verified	CreatePattern.Node	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::CreatePattern::Node::label	struct_field	default	verified	CreatePattern.Node.Label	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::CreatePattern::Node::prop_map	struct_field	default	verified	CreatePattern.Node.PropMap	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::CreatePattern::Node::props	struct_field	default	verified	CreatePattern.Node.Props	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::CreatePattern::Node::var	struct_field	default	verified	CreatePattern.Node.Var	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::CreatePattern::var	function	default	verified	CreatePattern.Var	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::DatabaseOptions	struct	default	verified	DatabaseOptions	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::DatabaseOptions::max_connections	struct_field	default	verified	DatabaseOptions.MaxConnections	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::DatabaseOptions::max_size_bytes	struct_field	default	verified	DatabaseOptions.MaxSizeBytes	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::DdlStatement	enum	default	verified	DdlStatement	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::DdlStatement::CreateIndexFor	variant	default	verified	DdlStatement.CreateIndexFor	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::DdlStatement::CreateIndexFor::label	struct_field	default	verified	DdlStatement.CreateIndexFor.Label	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::DdlStatement::CreateIndexFor::prop	struct_field	default	verified	DdlStatement.CreateIndexFor.Prop	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::DdlStatement::CreateIndexLegacy	variant	default	verified	DdlStatement.CreateIndexLegacy	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::DdlStatement::CreateIndexLegacy::label	struct_field	default	verified	DdlStatement.CreateIndexLegacy.Label	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::DdlStatement::CreateIndexLegacy::prop	struct_field	default	verified	DdlStatement.CreateIndexLegacy.Prop	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::DdlStatement::CreateUniqueConstraint	variant	default	verified	DdlStatement.CreateUniqueConstraint	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::DdlStatement::CreateUniqueConstraint::label	struct_field	default	verified	DdlStatement.CreateUniqueConstraint.Label	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::DdlStatement::CreateUniqueConstraint::prop	struct_field	default	verified	DdlStatement.CreateUniqueConstraint.Prop	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::DdlStatement::DropConstraint	variant	default	verified	DdlStatement.DropConstraint	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::DdlStatement::DropConstraint::label	struct_field	default	verified	DdlStatement.DropConstraint.Label	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::DdlStatement::DropConstraint::prop	struct_field	default	verified	DdlStatement.DropConstraint.Prop	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::DdlStatement::DropIndex	variant	default	verified	DdlStatement.DropIndex	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::DdlStatement::DropIndex::label	struct_field	default	verified	DdlStatement.DropIndex.Label	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::DdlStatement::DropIndex::prop	struct_field	default	verified	DdlStatement.DropIndex.Prop	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::DdlStatement::SetLabelAppendOnly	variant	default	verified	DdlStatement.SetLabelAppendOnly	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::DdlStatement::SetLabelAppendOnly::label	struct_field	default	verified	DdlStatement.SetLabelAppendOnly.Label	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::DdlStatement::SetLabelAppendOnly::on	struct_field	default	verified	DdlStatement.SetLabelAppendOnly.On	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::DdlStatement::ShowAppendOnlyInfo	variant	default	verified	DdlStatement.ShowAppendOnlyInfo	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::DdlStatement::ShowConstraintInfo	variant	default	verified	DdlStatement.ShowConstraintInfo	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::DdlStatement::ShowIndexInfo	variant	default	verified	DdlStatement.ShowIndexInfo	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::DeleteClause	struct	default	verified	DeleteClause	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::DeleteClause::detach	struct_field	default	verified	DeleteClause.Detach	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::DeleteClause::vars	struct_field	default	verified	DeleteClause.Vars	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::EdgeLength	enum	default	verified	EdgeLength	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::EdgeLength::Fixed	variant	default	verified	EdgeLength.Fixed	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::EdgeLength::Variable	variant	default	verified	EdgeLength.Variable	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::EdgeLength::Variable::max	struct_field	default	verified	EdgeLength.Variable.Max	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::EdgeLength::Variable::min	struct_field	default	verified	EdgeLength.Variable.Min	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::Expr	enum	default	verified	Expr	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::Expr::Aggregate	variant	default	verified	Expr.Aggregate	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::Expr::Aggregate::arg	struct_field	default	verified	Expr.Aggregate.Arg	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::Expr::Aggregate::func	struct_field	default	verified	Expr.Aggregate.Func	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::Expr::BinaryOp	variant	default	verified	Expr.BinaryOp	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::Expr::BinaryOp::left	struct_field	default	verified	Expr.BinaryOp.Left	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::Expr::BinaryOp::op	struct_field	default	verified	Expr.BinaryOp.Op	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::Expr::BinaryOp::right	struct_field	default	verified	Expr.BinaryOp.Right	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::Expr::FunctionCall	variant	default	verified	Expr.FunctionCall	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::Expr::FunctionCall::args	struct_field	default	verified	Expr.FunctionCall.Args	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::Expr::FunctionCall::name	struct_field	default	verified	Expr.FunctionCall.Name	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::Expr::IsNull	variant	default	verified	Expr.IsNull	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::Expr::IsNull::expr	struct_field	default	verified	Expr.IsNull.Operand	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::Expr::IsNull::negated	struct_field	default	verified	Expr.IsNull.Negated	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::Expr::ListLit	variant	default	verified	Expr.ListLit	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::Expr::ListPredicate	variant	default	verified	Expr.ListPredicate	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::Expr::ListPredicate::kind	struct_field	default	verified	Expr.ListPredicate.Kind	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::Expr::ListPredicate::list	struct_field	default	verified	Expr.ListPredicate.List	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::Expr::ListPredicate::predicate	struct_field	default	verified	Expr.ListPredicate.Predicate	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::Expr::ListPredicate::var	struct_field	default	verified	Expr.ListPredicate.Variable	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::Expr::Literal	variant	default	verified	Expr.Literal	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::Expr::ParamRef	variant	default	verified	Expr.ParamRef	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::Expr::PropAccess	variant	default	verified	Expr.PropAccess	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::Expr::PropAccess::prop	struct_field	default	verified	Expr.PropAccess.Prop	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::Expr::PropAccess::var	struct_field	default	verified	Expr.PropAccess.Variable	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::Expr::ShortestPath	variant	default	verified	Expr.ShortestPath	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::Expr::ShortestPath::pattern	struct_field	default	verified	Expr.ShortestPath.Pattern	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::Expr::Subscript	variant	default	verified	Expr.Subscript	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::Expr::Subscript::index	struct_field	default	verified	Expr.Subscript.Index	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::Expr::Subscript::list	struct_field	default	verified	Expr.Subscript.List	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::Expr::UnaryOp	variant	default	verified	Expr.UnaryOp	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::Expr::UnaryOp::expr	struct_field	default	verified	Expr.UnaryOp.Operand	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::Expr::UnaryOp::op	struct_field	default	verified	Expr.UnaryOp.Op	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::Expr::Var	variant	default	verified	Expr.Var	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::GqlMutationResult	struct	default	verified	GqlMutationResult	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::gql::GqlMutationResult::contains_updates	function	default	verified	GqlMutationResult.ContainsUpdates	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::gql::GqlMutationResult::edges_created	struct_field	default	verified	GqlMutationResult.EdgesCreated	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::GqlMutationResult::edges_deleted	struct_field	default	verified	GqlMutationResult.EdgesDeleted	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::GqlMutationResult::elements_changed	struct_field	default	verified	GqlMutationResult.ElementsChanged	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::GqlMutationResult::labels_added	struct_field	default	verified	GqlMutationResult.LabelsAdded	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::GqlMutationResult::nodes_created	struct_field	default	verified	GqlMutationResult.NodesCreated	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::gql::GqlMutationResult::nodes_deleted	struct_field	default	verified	GqlMutationResult.NodesDeleted	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::GqlMutationResult::properties_set	struct_field	default	verified	GqlMutationResult.PropertiesSet	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::gql::GqlNode	struct	default	verified	GqlNode	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::gql::GqlNode::id	struct_field	default	verified	GqlNode.Id	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::gql::GqlNode::labels	struct_field	default	verified	GqlNode.Labels	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::gql::GqlNode::props	struct_field	default	verified	GqlNode.Props	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::gql::GqlPath	struct	default	verified	GqlPath	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::gql::GqlPath::nodes	struct_field	default	verified	GqlPath.Nodes	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::gql::GqlPath::rels	struct_field	default	verified	GqlPath.Rels	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::gql::GqlQuery	struct	default	verified	GqlQuery	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::GqlQuery::group_by	struct_field	default	verified	GqlQuery.GroupBy	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::GqlQuery::limit	struct_field	default	verified	GqlQuery.Limit	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::GqlQuery::match_clause	struct_field	default	verified	GqlQuery.MatchClause	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::GqlQuery::order_by	struct_field	default	verified	GqlQuery.OrderBy	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::GqlQuery::return_clause	struct_field	default	verified	GqlQuery.ReturnClause	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::GqlQuery::unwind_clause	struct_field	default	verified	GqlQuery.UnwindClause	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::GqlQuery::where_clause	struct_field	default	verified	GqlQuery.WhereClause	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::GqlRelationship	struct	default	verified	GqlRelationship	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::gql::GqlRelationship::end_id	struct_field	default	verified	GqlRelationship.EndId	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::gql::GqlRelationship::id	struct_field	default	verified	GqlRelationship.Id	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::gql::GqlRelationship::props	struct_field	default	verified	GqlRelationship.Props	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::gql::GqlRelationship::rel_type	struct_field	default	verified	GqlRelationship.RelType	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::gql::GqlRelationship::start_id	struct_field	default	verified	GqlRelationship.StartId	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::gql::GqlResult	type_alias	default	verified	GqlResult.Rows	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::gql::GqlRow	type_alias	default	verified	IReadOnlyDictionary<string, GqlValue>	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::gql::GqlStatement	enum	default	verified	GqlStatement	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::GqlStatement::Admin	variant	default	verified	GqlStatementKind.Admin	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::GqlStatement::Call	variant	default	verified	GqlStatementKind.Call	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::GqlStatement::ConstReturn	variant	default	verified	GqlStatementKind.ConstReturn	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::GqlStatement::Ddl	variant	default	verified	GqlStatementKind.Ddl	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::GqlStatement::Mutation	variant	default	verified	GqlStatementKind.Mutation	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::GqlStatement::Pipeline	variant	default	verified	GqlStatementKind.Pipeline	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::GqlStatement::Query	variant	default	verified	GqlStatementKind.Query	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::GqlStatement::as_mutation	function	default	verified	GqlStatement.IntoMutation	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::GqlStatement::as_query	function	default	verified	GqlStatement.IntoQuery	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::GqlStatement::into_mutation	function	default	verified	GqlStatement.IntoMutation	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::GqlStatement::into_query	function	default	verified	GqlStatement.IntoQuery	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::GqlValue	enum	default	verified	GqlValue	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::gql::GqlValue::Bool	variant	default	verified	GqlValue.Boolean	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::gql::GqlValue::Float	variant	default	verified	GqlValue.Float	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::gql::GqlValue::Int	variant	default	verified	GqlValue.Integer	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::gql::GqlValue::List	variant	default	verified	GqlValue.List	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::gql::GqlValue::Map	variant	default	verified	GqlValue.Map	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::gql::GqlValue::Node	variant	default	verified	GqlValue.Node	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::gql::GqlValue::Null	variant	default	verified	GqlValue.Null	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::gql::GqlValue::Path	variant	default	verified	GqlValue.Path	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::gql::GqlValue::Relationship	variant	default	verified	GqlValue.Relationship	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::gql::GqlValue::Str	variant	default	verified	GqlValue.Text	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::gql::GrantTargetAst	enum	default	verified	GrantTargetAst	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::GrantTargetAst::Named	variant	default	verified	GrantTargetAst.Named	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::GrantTargetAst::Wildcard	variant	default	verified	GrantTargetAst.Wildcard	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::GroupByClause	struct	default	verified	GroupByClause	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::GroupByClause::keys	struct_field	default	verified	GroupByClause.Keys	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::ListPredKind	enum	default	verified	ListPredKind	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::ListPredKind::All	variant	default	verified	ListPredKind.All	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::ListPredKind::Any	variant	default	verified	ListPredKind.Any	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::ListPredKind::None	variant	default	verified	ListPredKind.None	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::ListPredKind::Single	variant	default	verified	ListPredKind.Single	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::Literal	enum	default	verified	Literal	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::Literal::Bool	variant	default	verified	Literal.Boolean	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::Literal::Float	variant	default	verified	Literal.Float	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::Literal::Int	variant	default	verified	Literal.Integer	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::Literal::List	variant	default	verified	Literal.List	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::Literal::Null	variant	default	verified	Literal.Null	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::Literal::Str	variant	default	verified	Literal.Text	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::MatchClause	struct	default	verified	MatchClause	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::MatchClause::path_var	struct_field	default	verified	MatchClause.PathVar	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::MatchClause::patterns	struct_field	default	verified	MatchClause.Patterns	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::MatchRow	struct	default	verified	MatchRow	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::gql::MatchRow::edges	struct_field	default	verified	MatchRow.Edges	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::gql::MatchRow::nodes	struct_field	default	verified	MatchRow.Nodes	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::gql::MergeClause	struct	default	verified	MergeClause	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::MergeClause::label	struct_field	default	verified	MergeClause.Label	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::MergeClause::on_create	struct_field	default	verified	MergeClause.OnCreate	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::MergeClause::on_match	struct_field	default	verified	MergeClause.OnMatch	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::MergeClause::props	struct_field	default	verified	MergeClause.Props	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::MergeClause::return_var	struct_field	default	verified	MergeClause.ReturnVar	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::MergeClause::var	struct_field	default	verified	MergeClause.Var	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::MergeLookup	struct	default	verified	MergeLookup	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::MergeLookup::existing_id	struct_field	default	verified	MergeLookup.ExistingId	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::MergeLookup::lookup_props	struct_field	default	verified	MergeLookup.LookupProps	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::MutationClause	enum	default	verified	MutationClause	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::MutationClause::Create	variant	default	verified	MutationClause.Create	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::MutationClause::Delete	variant	default	verified	MutationClause.Delete	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::MutationClause::Merge	variant	default	verified	MutationClause.Merge	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::MutationClause::Set	variant	default	verified	MutationClause.Set	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::MutationStatement	struct	default	verified	MutationStatement	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::MutationStatement::match_clause	struct_field	default	verified	MutationStatement.MatchClause	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::MutationStatement::mutation	struct_field	default	verified	MutationStatement.Mutation	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::MutationStatement::return_clause	struct_field	default	verified	MutationStatement.ReturnClause	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::MutationStatement::set_clause	struct_field	default	verified	MutationStatement.SetClause	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::MutationStatement::unwind_clause	struct_field	default	verified	MutationStatement.UnwindClause	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::MutationStatement::where_clause	struct_field	default	verified	MutationStatement.WhereClause	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::OrderByClause	struct	default	verified	OrderByClause	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::OrderByClause::items	struct_field	default	verified	OrderByClause.Items	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::ParamRef	enum	default	verified	ParamRef	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::ParamRef::Named	variant	default	verified	ParamRef.Named	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::ParamRef::Positional	variant	default	verified	ParamRef.Positional	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::PipelineQuery	struct	default	verified	PipelineQuery	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::PipelineQuery::stages	struct_field	default	verified	PipelineQuery.Stages	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::PipelineQuery::terminal	struct_field	default	verified	PipelineQuery.Terminal	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::PipelineStage	enum	default	verified	PipelineStage	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::PipelineStage::Match	variant	default	verified	PipelineStage.Match	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::PipelineStage::Match::clause	struct_field	default	verified	PipelineStage.Match.Clause	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::PipelineStage::Match::where_clause	struct_field	default	verified	PipelineStage.Match.WhereClause	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::PipelineStage::Unwind	variant	default	verified	PipelineStage.Unwind	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::PipelineStage::With	variant	default	verified	PipelineStage.With	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::PipelineTerminal	enum	default	verified	PipelineTerminal	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::PipelineTerminal::Create	variant	default	verified	PipelineTerminal.Create	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::PipelineTerminal::Delete	variant	default	verified	PipelineTerminal.Delete	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::PipelineTerminal::Return	variant	default	verified	PipelineTerminal.Return	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::PipelineTerminal::Return::clause	struct_field	default	verified	PipelineTerminal.Return.Clause	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::PipelineTerminal::Return::limit	struct_field	default	verified	PipelineTerminal.Return.Limit	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::PipelineTerminal::Return::order_by	struct_field	default	verified	PipelineTerminal.Return.OrderBy	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::PipelineTerminal::Return::skip	struct_field	default	verified	PipelineTerminal.Return.Skip	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::PipelineTerminal::Set	variant	default	verified	PipelineTerminal.Set	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::RESULT_CAP_MSG_PREFIX	constant	default	verified	GqlStatement.ResultCapMsgPrefix	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::ResultRow	type_alias	default	verified	IReadOnlyDictionary<string, GqlValue>	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::ReturnClause	struct	default	verified	ReturnClause	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::ReturnClause::distinct	struct_field	default	verified	ReturnClause.Distinct	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::ReturnClause::items	struct_field	default	verified	ReturnClause.Items	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::ReturnItem	struct	default	verified	ReturnItem	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::ReturnItem::alias	struct_field	default	verified	ReturnItem.Alias	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::ReturnItem::expr	struct_field	default	verified	ReturnItem.Expr	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::SecretPlainPassword	struct	default	verified	SecretPlainPassword	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::SecretPlainPassword::as_bytes	function	default	verified	SecretPlainPassword.CopyBytes	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::SecretPlainPassword::into_bytes	function	default	verified	SecretPlainPassword.IntoBytes	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::SecretPlainPassword::new	function	default	verified	SecretPlainPassword.New	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::SetAssignment	enum	default	verified	SetAssignment	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::SetAssignment::EntityMerge	variant	default	verified	SetAssignment.EntityMerge	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::SetAssignment::EntityMerge::map_expr	struct_field	default	verified	SetAssignment.EntityMerge.MapExpr	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::SetAssignment::EntityMerge::var	struct_field	default	verified	SetAssignment.EntityMerge.Var	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::SetAssignment::EntityOverwrite	variant	default	verified	SetAssignment.EntityOverwrite	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::SetAssignment::EntityOverwrite::map_expr	struct_field	default	verified	SetAssignment.EntityOverwrite.MapExpr	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::SetAssignment::EntityOverwrite::var	struct_field	default	verified	SetAssignment.EntityOverwrite.Var	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::SetAssignment::Property	variant	default	verified	SetAssignment.Property	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::SetAssignment::Property::prop	struct_field	default	verified	SetAssignment.Property.Prop	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::SetAssignment::Property::value	struct_field	default	verified	SetAssignment.Property.Value	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::SetAssignment::Property::var	struct_field	default	verified	SetAssignment.Property.Var	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::SetClause	struct	default	verified	SetClause	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::SetClause::assignments	struct_field	default	verified	SetClause.Assignments	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::SkipClause	struct	default	verified	SkipClause	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::SkipClause::count	struct_field	default	verified	SkipClause.Count	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::TIMEOUT_MSG_PREFIX	constant	default	verified	GqlStatement.TimeoutMsgPrefix	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::TxnReadView	struct	default	verified	TxnReadView	dotnet/Ermya.Graph.InteropTests/TxnViewTests.cs
+ermya_graph::gql::TxnReadView::new	function	default	verified	Graph.WithTxnReadView	dotnet/Ermya.Graph.InteropTests/TxnViewTests.cs
+ermya_graph::gql::TxnView	struct	default	verified	TxnView	dotnet/Ermya.Graph.InteropTests/TxnViewTests.cs
+ermya_graph::gql::TxnView::new	function	default	verified	Graph.WithTxnView	dotnet/Ermya.Graph.InteropTests/TxnViewTests.cs
+ermya_graph::gql::UnwindClause	struct	default	verified	UnwindClause	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::UnwindClause::expr	struct_field	default	verified	UnwindClause.Expr	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::UnwindClause::var	struct_field	default	verified	UnwindClause.Var	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::WhereClause	struct	default	verified	WhereClause	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::WhereClause::predicate	struct_field	default	verified	WhereClause.Predicate	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::WithClause	struct	default	verified	WithClause	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::WithClause::distinct	struct_field	default	verified	WithClause.Distinct	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::WithClause::items	struct_field	default	verified	WithClause.Items	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::WithClause::limit	struct_field	default	verified	WithClause.Limit	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::WithClause::order_by	struct_field	default	verified	WithClause.OrderBy	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::WithClause::skip	struct_field	default	verified	WithClause.Skip	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::WithClause::where_clause	struct_field	default	verified	WithClause.WhereClause	dotnet/Ermya.Graph.InteropTests/GqlAstTests.cs
+ermya_graph::gql::apply_map_to_node_merge	function	default	verified	Graph.ApplyMapToNodeMerge	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::apply_map_to_node_overwrite	function	default	verified	Graph.ApplyMapToNodeOverwrite	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::apply_match_mutation_body	function	default	verified	Graph.Execute	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::apply_merge_write	function	default	verified	Graph.ApplyMergeWrite	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::apply_unwind_create_body	function	default	verified	Graph.ApplyUnwindCreateBody	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::apply_unwind_delete_body	function	default	verified	Graph.ApplyUnwindDeleteBody	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::compile_match_bindings	function	default	verified	Graph.CompileMatchBindings	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::compile_match_for_mutation	function	default	verified	Graph.CompileMatchForMutation	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::compile_match_rows	function	default	verified	Graph.CompileMatchRows	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::compile_match_rows_for_mutation	function	default	verified	Graph.CompileMatchRowsForMutation	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::eval_set_value	function	doc-hidden	hidden	N/A	Excluded by rustdoc visibility.
+ermya_graph::gql::eval_unwind_and_match	function	default	verified	Graph.EvalUnwindAndMatch	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::execute	function	default	verified	Graph.Execute	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::execute_bare_merge	function	default	verified	Graph.Execute	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::execute_bare_mutation	function	default	verified	Graph.Execute	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::execute_call_result	function	default	verified	Graph.ExecuteCallResult	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::execute_const_return	function	default	verified	Graph.Execute	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::execute_expr	function	default	verified	Graph.ExecuteExpr	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::execute_pipeline	function	default	verified	Graph.Execute	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::execute_pipeline_mutation	function	default	verified	Graph.Execute	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::execute_pipeline_with_deadline	function	default	verified	Graph.Execute	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::execute_unwind_mutation	function	default	verified	Graph.Execute	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::execute_with_deadline	function	default	verified	Graph.Execute	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::expr_surface_name	function	default	verified	GqlStatement.ExprSurfaceName	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::ffi_ast	module	all-features	hidden		Binding-only native adapter. Covered by the corresponding .NET entry point.
+ermya_graph::gql::gql_value_from_property	function	default	verified	GqlValue.FromProperty	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::gql::gql_value_to_property	function	default	verified	GqlValue.ToProperty	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::gql::lexer	module	doc-hidden	hidden	N/A	Excluded by rustdoc visibility.
+ermya_graph::gql::literal_to_property	function	doc-hidden	hidden	N/A	Excluded by rustdoc visibility.
+ermya_graph::gql::merge_lookup	function	default	verified	Graph.MergeLookup	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::mutation_exec	module	default	verified	Graph.ApplyMatchMutationBody	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::mutation_exec::MergeLookup	struct	default	verified	MergeLookup	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::mutation_exec::MergeLookup::existing_id	struct_field	default	verified	MergeLookup.ExistingId	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::mutation_exec::MergeLookup::lookup_props	struct_field	default	verified	MergeLookup.LookupProps	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::mutation_exec::ResultRow	type_alias	default	verified	IReadOnlyDictionary<string, GqlValue>	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::mutation_exec::UnwindReadPhase	type_alias	default	verified	UnwindReadPhase	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::mutation_exec::apply_match_mutation_body	function	default	verified	Graph.Execute	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::mutation_exec::apply_merge_write	function	default	verified	Graph.ApplyMergeWrite	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::mutation_exec::apply_unwind_create_body	function	default	verified	Graph.ApplyUnwindCreateBody	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::mutation_exec::apply_unwind_delete_body	function	default	verified	Graph.ApplyUnwindDeleteBody	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::mutation_exec::eval_unwind_and_match	function	default	verified	Graph.EvalUnwindAndMatch	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::mutation_exec::execute_bare_merge	function	default	verified	Graph.Execute	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::mutation_exec::execute_bare_mutation	function	default	verified	Graph.Execute	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::mutation_exec::execute_unwind_mutation	function	default	verified	Graph.Execute	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::mutation_exec::merge_lookup	function	default	verified	Graph.MergeLookup	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::param_substitution	module	default	verified	GqlStatement.Bind	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::param_substitution::ParamError	enum	default	verified	ErmyaDiagnostic	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::param_substitution::ParamError::MissingParameter	variant	default	verified	ErmyaErrorKind.MissingParameter	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::param_substitution::ParamError::MissingPositionalParameter	variant	default	verified	ErmyaErrorKind.MissingPositionalParameter	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::param_substitution::ParamError::UnsupportedParamValue	variant	default	verified	ErmyaErrorKind.UnsupportedParameterValue	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::param_substitution::ParamError::UnsupportedParamValue::got	struct_field	default	verified	ErmyaDiagnostic.Fields	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::param_substitution::ParamError::UnsupportedParamValue::name	struct_field	default	verified	ErmyaDiagnostic.Fields	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::param_substitution::apply	function	default	verified	GqlStatement.Bind	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::parse	function	default	verified	GqlStatement.ParseQuery	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::gql::parse_statement	function	default	verified	GqlStatement.Compile	Exercise this contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::gql::resolve_create_props	function	default	verified	Graph.ResolveCreateProps	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::gql::token	module	doc-hidden	hidden	N/A	Excluded by rustdoc visibility.
+ermya_graph::gql::txn_view	module	default	verified	TxnView	dotnet/Ermya.Graph.InteropTests/TxnViewTests.cs
+ermya_graph::gql::txn_view::TxnReadView	struct	default	verified	TxnReadView	dotnet/Ermya.Graph.InteropTests/TxnViewTests.cs
+ermya_graph::gql::txn_view::TxnReadView::new	function	default	verified	Graph.WithTxnReadView	dotnet/Ermya.Graph.InteropTests/TxnViewTests.cs
+ermya_graph::gql::txn_view::TxnView	struct	default	verified	TxnView	dotnet/Ermya.Graph.InteropTests/TxnViewTests.cs
+ermya_graph::gql::txn_view::TxnView::new	function	default	verified	Graph.WithTxnView	dotnet/Ermya.Graph.InteropTests/TxnViewTests.cs
+ermya_graph::literal_to_property	function	doc-hidden	hidden	N/A	Excluded by rustdoc visibility.
+ermya_graph::props	macro	default	verified	Properties.Create	dotnet/Ermya.Graph.InteropTests/Program.cs
+ermya_graph::resolve_create_props	function	default	verified	Graph.ResolveCreateProps	dotnet/Ermya.Graph.InteropTests/GqlTests.cs
+ermya_graph::resolve_procedure	function	default	verified	Procedures.ResolveProcedure	Exercise the contract in dotnet/Ermya.Graph.InteropTests/Program.cs against the native library.
+ermya_graph::schema	module	default	verified	SchemaCatalog	dotnet/Ermya.Graph.InteropTests/SchemaTests.cs
+ermya_graph::schema::AppendOnlyDecl	struct	default	verified	AppendOnlyDecl	dotnet/Ermya.Graph.InteropTests/SchemaTests.cs
+ermya_graph::schema::AppendOnlyDecl::label	struct_field	default	verified	AppendOnlyDecl.Label	dotnet/Ermya.Graph.InteropTests/SchemaTests.cs
+ermya_graph::schema::AppendOnlyDecl::since_node_id	struct_field	default	verified	AppendOnlyDecl.SinceNodeId	dotnet/Ermya.Graph.InteropTests/SchemaTests.cs
+ermya_graph::schema::ConstraintDecl	struct	default	verified	ConstraintDecl	dotnet/Ermya.Graph.InteropTests/SchemaTests.cs
+ermya_graph::schema::ConstraintDecl::label	struct_field	default	verified	ConstraintDecl.Label	dotnet/Ermya.Graph.InteropTests/SchemaTests.cs
+ermya_graph::schema::ConstraintDecl::prop	struct_field	default	verified	ConstraintDecl.Property	dotnet/Ermya.Graph.InteropTests/SchemaTests.cs
+ermya_graph::schema::IndexDecl	struct	default	verified	IndexDecl	dotnet/Ermya.Graph.InteropTests/SchemaTests.cs
+ermya_graph::schema::IndexDecl::label	struct_field	default	verified	IndexDecl.Label	dotnet/Ermya.Graph.InteropTests/SchemaTests.cs
+ermya_graph::schema::IndexDecl::prop	struct_field	default	verified	IndexDecl.Property	dotnet/Ermya.Graph.InteropTests/SchemaTests.cs
+ermya_graph::schema::SchemaCatalog	struct	default	verified	SchemaCatalog	dotnet/Ermya.Graph.InteropTests/SchemaTests.cs
+ermya_graph::schema::SchemaCatalog::add_index	function	default	verified	Graph.AddIndex	Persist the catalog, reopen, check membership and remove the declaration.
+ermya_graph::schema::SchemaCatalog::add_unique_constraint	function	default	verified	Graph.AddUniqueConstraint	Persist the catalog, reopen, check membership and remove the declaration.
+ermya_graph::schema::SchemaCatalog::append_only_labels	function	default	verified	SchemaCatalog.AppendOnlyLabels	dotnet/Ermya.Graph.InteropTests/SchemaTests.cs
+ermya_graph::schema::SchemaCatalog::append_only_since	function	default	verified	SchemaCatalog.AppendOnlySince	dotnet/Ermya.Graph.InteropTests/SchemaTests.cs
+ermya_graph::schema::SchemaCatalog::constraints	function	default	verified	SchemaCatalog.Constraints	dotnet/Ermya.Graph.InteropTests/SchemaTests.cs
+ermya_graph::schema::SchemaCatalog::has_index	function	default	verified	Graph.HasIndex	Persist the catalog, reopen, check membership and remove the declaration.
+ermya_graph::schema::SchemaCatalog::has_unique_constraint	function	default	verified	Graph.HasUniqueConstraint	Persist the catalog, reopen, check membership and remove the declaration.
+ermya_graph::schema::SchemaCatalog::indexes	function	default	verified	SchemaCatalog.Indexes	dotnet/Ermya.Graph.InteropTests/SchemaTests.cs
+ermya_graph::schema::SchemaCatalog::is_label_append_only	function	default	verified	SchemaCatalog.IsLabelAppendOnly	dotnet/Ermya.Graph.InteropTests/SchemaTests.cs
+ermya_graph::schema::SchemaCatalog::mark_label_append_only	function	default	verified	SchemaCatalogEditor.MarkLabelAppendOnly	dotnet/Ermya.Graph.InteropTests/SchemaTests.cs
+ermya_graph::schema::SchemaCatalog::new	function	default	verified	SchemaCatalog.New	dotnet/Ermya.Graph.InteropTests/SchemaTests.cs
+ermya_graph::schema::SchemaCatalog::remove_index	function	default	verified	Graph.RemoveIndex	Persist the catalog, reopen, check membership and remove the declaration.
+ermya_graph::schema::SchemaCatalog::remove_unique_constraint	function	default	verified	Graph.RemoveUniqueConstraint	Persist the catalog, reopen, check membership and remove the declaration.
+ermya_graph::schema::SchemaCatalog::unmark_label_append_only	function	default	verified	SchemaCatalogEditor.UnmarkLabelAppendOnly	dotnet/Ermya.Graph.InteropTests/SchemaTests.cs
+ermya_graph::schema::codec	module	default	verified	SchemaCodec	dotnet/Ermya.Graph.InteropTests/SchemaTests.cs
+ermya_graph::schema::codec::SCHEMA_MAGIC	constant	default	verified	SchemaCodec.SchemaMagic	dotnet/Ermya.Graph.InteropTests/SchemaTests.cs
+ermya_graph::schema::codec::SCHEMA_VERSION	constant	default	verified	SchemaCodec.SchemaVersion	dotnet/Ermya.Graph.InteropTests/SchemaTests.cs
+ermya_graph::schema::codec::deserialize	function	default	verified	SchemaCodec.Deserialize	dotnet/Ermya.Graph.InteropTests/SchemaTests.cs
+ermya_graph::schema::codec::serialize	function	default	verified	SchemaCodec.Serialize	dotnet/Ermya.Graph.InteropTests/SchemaTests.cs
+ermya_graph::storage	module	benchmarks	hidden	N/A	Excluded by rustdoc visibility.

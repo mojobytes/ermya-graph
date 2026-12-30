@@ -53,6 +53,63 @@ pub use mutation_exec::{
 
 pub use txn_view::{TxnReadView, TxnView};
 
+#[doc(hidden)]
+pub mod ffi_ast {
+    use std::collections::HashMap;
+    use std::hash::BuildHasher;
+
+    use crate::{Edge, EdgeId, Node, NodeId, PatternMatch, Properties};
+
+    pub use super::ast::{
+        AstDirection, EdgePattern, LimitClause, NodePattern, OrderItem, PathPattern, UnaryOp,
+        validate_node_labels,
+    };
+
+    #[must_use]
+    pub fn node_snapshot(id: NodeId, label: &str, properties: Properties) -> Node {
+        Node::new(id, label, properties)
+    }
+
+    #[must_use]
+    pub fn edge_snapshot(
+        id: EdgeId,
+        label: &str,
+        source: NodeId,
+        target: NodeId,
+        properties: Properties,
+    ) -> Edge {
+        Edge::new(id, label, source, target, properties)
+    }
+
+    #[must_use]
+    // The bridge transfers the maps directly into PatternMatch without rehashing.
+    #[allow(clippy::implicit_hasher)]
+    pub const fn pattern_match(
+        nodes: HashMap<String, Node>,
+        edges: HashMap<String, Edge>,
+    ) -> PatternMatch {
+        PatternMatch::new(nodes, edges)
+    }
+    pub fn validate_expr(
+        expression: &mut super::Expr,
+    ) -> Result<(), super::param_substitution::ParamError> {
+        super::param_substitution::visit_expr(expression, &HashMap::new())
+    }
+
+    pub fn bind_match<S: BuildHasher>(
+        clause: &mut super::MatchClause,
+        predicate: Option<&mut super::WhereClause>,
+        params: &HashMap<String, super::GqlValue, S>,
+    ) -> Result<(), super::param_substitution::ParamError> {
+        super::param_substitution::visit_match(clause, params)?;
+        if let Some(predicate) = predicate {
+            super::param_substitution::visit_expr(&mut predicate.predicate, params)?;
+            validate_expr(&mut predicate.predicate)?;
+        }
+        Ok(())
+    }
+}
+
 pub use ast::{
     AccessLevelAst, AdminStatement, AggFunc, BinOp, CallStatement, ConstReturnQuery, CreateClause,
     CreatePattern, DatabaseOptions, DdlStatement, DeleteClause, EdgeLength, Expr, GqlQuery,

@@ -1,0 +1,24 @@
+[package]
+name = "ermya-graph-ffi"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+rust-version.workspace = true
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+ermya-graph.workspace = true
+
+[features]
+pool-instrumentation = ["ermya-graph/pool-instrumentation"]
+
+[lints.rust]
+unsafe_code = "deny"
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+all = "deny"

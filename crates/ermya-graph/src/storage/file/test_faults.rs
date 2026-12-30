@@ -5,6 +5,7 @@ pub enum Point {
     BeforeSchemaMetaRename,
     AfterSchemaMetaRename,
     AfterSchemaRename,
+    BeforeEmptySchemaDirectorySync,
     SnapshotMetaRead,
     NodeWrite,
     PagesFlush,

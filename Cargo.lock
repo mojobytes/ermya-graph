@@ -607,6 +607,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "ermya-graph-ffi"
+version = "0.15.0"
+dependencies = [
+ "ermya-graph",
+]
+
+[[package]]
 name = "ermya-graph-index-example"
 version = "0.1.0"
 dependencies = [

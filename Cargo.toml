@@ -4,6 +4,7 @@ members = [
     "crates/ermya-graph",
     "crates/ermya-graph-index-example",
     "crates/ermya-graph-python",
+    "crates/ermya-graph-ffi",
     "crates/ermya-graph-protocol",
     "crates/ermya-graph-cli",
     "crates/ermya-graph-config",

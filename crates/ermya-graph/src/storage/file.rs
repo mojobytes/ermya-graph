@@ -920,9 +920,22 @@ impl StorageBackend for FileBackend {
     }
 
     fn write_schema_bytes(&mut self, data: &[u8]) -> Result<()> {
+        let final_path = self.dir.join("schema.bin");
+        if data.is_empty() {
+            match fs::remove_file(final_path) {
+                Ok(()) => {}
+                Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+                Err(error) => return Err(error.into()),
+            }
+            // A retry after a failed sync can find the file already absent.
+            #[cfg(test)]
+            test_faults::hit(test_faults::Point::BeforeEmptySchemaDirectorySync)?;
+            File::open(&self.dir)?.sync_all()?;
+            return Ok(());
+        }
+
         // Atomic write mirroring write_index_bytes: tmp + rename + dir fsync.
         let tmp_path = self.dir.join("schema.bin.tmp");
-        let final_path = self.dir.join("schema.bin");
 
         let mut file = OpenOptions::new()
             .write(true)
@@ -1199,6 +1212,24 @@ fn write_meta(path: &Path, meta: &GraphMeta) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn retry_after_unlink_still_syncs_the_schema_directory() {
+        let directory = tempfile::tempdir().unwrap();
+        let mut storage = FileBackend::open(directory.path(), &GraphConfig::without_wal()).unwrap();
+        let mut schema = crate::SchemaCatalog::new();
+        schema.add_index("Plant", "capacity");
+        storage
+            .write_schema_bytes(&crate::schema::codec::serialize(&schema).unwrap())
+            .unwrap();
+
+        test_faults::arm(test_faults::Point::BeforeEmptySchemaDirectorySync);
+        assert!(storage.write_schema_bytes(&[]).is_err());
+        assert!(storage.read_schema_bytes().unwrap().is_none());
+        test_faults::arm(test_faults::Point::BeforeEmptySchemaDirectorySync);
+        assert!(storage.write_schema_bytes(&[]).is_err());
+        storage.write_schema_bytes(&[]).unwrap();
+    }
     use tempfile::TempDir;
 
     // ── Issue #58: size-triggered WAL checkpoint threshold ────────────────
