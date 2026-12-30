@@ -5,7 +5,10 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
-  <ItemGroup>
+  <ItemGroup Condition="'$(ErmyaPackageVersion)' == ''">
     <ProjectReference Include="../Ermya.Graph/Ermya.Graph.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(ErmyaPackageVersion)' != ''">
+    <PackageReference Include="Ermya.Graph" Version="[$(ErmyaPackageVersion)]" />
   </ItemGroup>
 </Project>

@@ -1,5 +1,8 @@
 # Ermya Graph embedded .NET binding
 
+The .NET binding and native bridge use the
+[MIT license](https://github.com/mojobytes/ermya-graph/blob/main/crates/ermya-graph/LICENSE).
+
 The .NET 10 library loads `libermya_graph_ffi.so` in process and checks for
 ABI version 3. Run the integration suite from the repository root on Linux x64.
 
@@ -66,5 +69,30 @@ Open a standalone `WalWriter` only with exclusive access to its path. Call
 their native handles. A reader's record iterator is valid until the reader
 is disposed.
 
-The [API inventory](../docs/dotnet-api-inventory.md) records implemented and
-verified behavior and tracks the rest of the Rust surface.
+## NuGet releases
+
+`Ermya.Graph` targets .NET 10 on Linux x64 with glibc. The release build uses
+Ubuntu 22.04. A `PackageReference` restores the managed assembly and native
+library together.
+
+Run `bash scripts/build-dotnet-package.sh` with the .NET 10 SDK, Rust 1.88,
+and a nightly Rust toolchain for the rustdoc inventory. It derives the package
+version from Cargo and writes the verified package to
+`target/dotnet/package/release/`. It restores the integration suite from that
+local feed, publishes it and runs it against the package.
+
+CI uploads the tested package. The release workflow builds it from the
+release tag, publishes it to NuGet.org, and waits for the package to become
+downloadable before publishing the Rust crate. The GitHub release attaches
+the tested package. A failure in verification, publishing, or availability
+blocks Rust publication.
+
+Configure [NuGet.org Trusted Publishing](https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing)
+for `mojobytes/ermya-graph`, workflow `release.yml`, environment `release`,
+and package ID `Ermya.Graph`. Set the `NUGET_USER` secret in that GitHub
+environment to the NuGet.org profile name associated with the policy. Include
+permission to create the package for its first release. If a later release
+job fails after NuGet succeeds, re-run the failed jobs for that workflow run.
+
+The [API inventory](https://github.com/mojobytes/ermya-graph/blob/main/docs/dotnet-api-inventory.md)
+records implemented and verified behavior and tracks the rest of the Rust surface.
