@@ -125,7 +125,7 @@ jobs:
           if-no-files-found: error
 
   publish-nuget:
-    needs: [validate, binaries, python-wheels, nuget-bridge]
+    needs: [validate, nuget-bridge]
     runs-on: ubuntu-latest
     environment: release
     permissions:
