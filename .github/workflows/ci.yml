@@ -59,6 +59,31 @@ jobs:
       - uses: taiki-e/install-action@cargo-audit
       - run: cargo audit
 
+  dotnet:
+    runs-on: ubuntu-22.04
+    env:
+      LD_LIBRARY_PATH: ${{ github.workspace }}/target/debug
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ env.RUST_VERSION }}
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: "10.0.x"
+          dotnet-quality: ga
+      - run: cargo build --locked -p ermya-graph-ffi
+      - run: dotnet run --project dotnet/Ermya.Graph.InteropTests --artifacts-path target/dotnet
+      - run: cargo build --locked -p ermya-graph-ffi --features pool-instrumentation
+      - run: dotnet run --project dotnet/Ermya.Graph.InteropTests --artifacts-path target/dotnet -- --pool-instrumentation
+      - run: rustup toolchain install nightly --profile minimal
+      - run: bash scripts/build-dotnet-package.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nuget-bridge
+          path: target/dotnet/package/release/Ermya.Graph.*.nupkg
+          if-no-files-found: error
+
   python:
     runs-on: ${{ matrix.os }}
     strategy:

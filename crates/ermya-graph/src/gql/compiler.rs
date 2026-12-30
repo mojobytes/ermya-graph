@@ -1731,6 +1731,10 @@ fn compile_path_pattern<G: GraphAccess + ?Sized>(
     pp: &PathPattern,
     deadline: Option<Instant>,
 ) -> crate::Result<Vec<PatternMatch>> {
+    super::ast::validate_node_labels(&pp.start.labels)?;
+    for pair in &pp.hops {
+        super::ast::validate_node_labels(&pair.1.labels)?;
+    }
     let mut impossible = false;
     for (_, expr) in path_properties(pp) {
         if !matches!(expr, Expr::Literal(_)) {
@@ -1893,10 +1897,6 @@ fn seed_start_node<G: GraphAccess + ?Sized>(
 
 /// Checks if a node matches a `NodePattern`'s label and property constraints.
 fn node_matches_pattern(node: &crate::Node, np: &NodePattern) -> bool {
-    debug_assert!(
-        np.labels.len() <= 1,
-        "multi-label patterns not yet supported in matching"
-    );
     if let Some(label) = np.labels.first()
         && node.label() != label
     {

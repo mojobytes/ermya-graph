@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <PackageId>Ermya.Graph</PackageId>
+    <Description>Embedded Ermya Graph for .NET 10 on Linux x64 (glibc).</Description>
+    <RepositoryUrl>https://github.com/mojobytes/ermya-graph</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <Version Condition="'$(ErmyaPackageVersion)' != ''">$(ErmyaPackageVersion)</Version>
+    <TargetsForTfmSpecificContentInPackage>$(TargetsForTfmSpecificContentInPackage);PackErmyaBridge</TargetsForTfmSpecificContentInPackage>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="../README.md" Pack="true" PackagePath="README.md" />
+    <None Include="../../crates/ermya-graph/LICENSE" Pack="true" PackagePath="/" />
+  </ItemGroup>
+  <Target Name="PackErmyaBridge">
+    <Error Condition="'$(ErmyaPackageVersion)' == '' or '$(PackageVersion)' != '$(ErmyaPackageVersion)'"
+           Text="Pack the bridge with the Cargo workspace version via scripts/build-dotnet-package.sh." />
+    <Error Condition="!Exists('$(ErmyaNativeLibrary)')"
+           Text="The linux-x64 native library is missing. Run scripts/build-dotnet-package.sh." />
+    <ItemGroup>
+      <TfmSpecificPackageFile Include="$(ErmyaNativeLibrary)" PackagePath="runtimes/linux-x64/native/libermya_graph_ffi.so" />
+    </ItemGroup>
+  </Target>
+</Project>

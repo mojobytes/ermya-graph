@@ -765,8 +765,13 @@ impl Graph {
     /// see that method for the contract on when the observer fires.
     #[must_use]
     pub fn with_wal_observer(mut self, observer: WalObserver) -> Self {
-        self.wal_observer = Some(observer);
+        self.set_wal_observer_for_binding(observer);
         self
+    }
+
+    #[doc(hidden)]
+    pub fn set_wal_observer_for_binding(&mut self, observer: WalObserver) {
+        self.wal_observer = Some(observer);
     }
 
     /// Run the per-write quota hook if installed. Called at the entry
@@ -1969,8 +1974,8 @@ impl Graph {
     /// next flush — a crash between the DDL and the next flush must not lose it.
     ///
     /// Mirrors the schema-catalog branch of [`Graph::flush`]: an empty catalog
-    /// serialises to empty bytes and is skipped to avoid touching disk for
-    /// databases that never issued DDL. On a backend without persistence
+    /// serialises to empty bytes and removes any previously persisted catalog.
+    /// On a backend without persistence
     /// (`MemoryBackend`) `write_schema_bytes` is a no-op.
     ///
     /// # Errors
@@ -1984,11 +1989,11 @@ impl Graph {
             &self.schema_catalog,
             &self.extended_constraints,
         )?;
-        if !self.extended_constraints.is_empty() {
+        if self.extended_constraints.is_empty() {
+            self.storage.write_schema_bytes(&schema_bytes)?;
+        } else {
             self.storage.write_extended_schema_bytes(&schema_bytes)?;
             self.schema_write_pending = false;
-        } else if !schema_bytes.is_empty() {
-            self.storage.write_schema_bytes(&schema_bytes)?;
         }
         Ok(())
     }
@@ -2366,6 +2371,8 @@ impl Graph {
     /// equal to `value`.
     ///
     /// This is an O(1) lookup in the in-memory property index — no page I/O.
+    /// Like the scan-based matcher, it treats signed zeros as equal and NaNs
+    /// as unequal. The underlying index still keeps exact keys for constraints.
     /// The order of returned IDs is not guaranteed.
     #[must_use]
     pub fn nodes_by_label_and_property(
@@ -2374,6 +2381,32 @@ impl Graph {
         key: &str,
         value: &crate::property::Property,
     ) -> Vec<NodeId> {
+        if let crate::property::Property::F64(number) = value {
+            if number.is_nan() {
+                return Vec::new();
+            }
+            if *number == 0.0 {
+                let matches = [0.0, -0.0].map(|zero| {
+                    self.node_property_index.lookup_set(
+                        label,
+                        key,
+                        &crate::property::Property::F64(zero),
+                    )
+                });
+                return match matches {
+                    [Some(positive), Some(negative)] => {
+                        positive.union(negative).copied().map(NodeId).collect()
+                    }
+                    [positive, negative] => positive
+                        .or(negative)
+                        .into_iter()
+                        .flatten()
+                        .copied()
+                        .map(NodeId)
+                        .collect(),
+                };
+            }
+        }
         self.node_property_index
             .lookup_set(label, key, value)
             .map(|ids| ids.iter().copied().map(NodeId).collect())

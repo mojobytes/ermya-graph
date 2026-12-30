@@ -53,6 +53,19 @@ impl WalReader {
             skipped_count: 0,
         }
     }
+
+    #[doc(hidden)]
+    pub fn next_for_binding(&self, offset: &mut usize, skipped: &mut usize) -> Option<WalRecord> {
+        let mut records = WalRecordIter {
+            data: &self.data,
+            offset: *offset,
+            skipped_count: *skipped,
+        };
+        let result = records.next();
+        *offset = records.offset;
+        *skipped = records.skipped_count;
+        result
+    }
 }
 
 /// Result of a complete WAL read, including recovery statistics.

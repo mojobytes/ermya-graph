@@ -4,6 +4,7 @@ members = [
     "crates/ermya-graph",
     "crates/ermya-graph-index-example",
     "crates/ermya-graph-python",
+    "crates/ermya-graph-ffi",
     "crates/ermya-graph-protocol",
     "crates/ermya-graph-cli",
     "crates/ermya-graph-config",
@@ -12,7 +13,7 @@ members = [
 ]
 
 [workspace.package]
-version      = "0.15.0"
+version      = "0.15.1"
 edition      = "2024"
 authors      = ["Ermya DB <info@ermya.com>"]
 rust-version = "1.88"
